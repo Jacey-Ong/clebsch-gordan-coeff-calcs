@@ -1,0 +1,941 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{amsthm}
+\usepackage{amsfonts}
+\usepackage{bbold}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{tikz-cd}
+\usepackage{caption}
+\usepackage{xcolor}
+
+\usepackage[utf8]{inputenc}
+\usepackage{braket} 
+\usetikzlibrary{positioning, matrix, arrows.meta}
+
+\numberwithin{equation}{subsection}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}{Corollary}[theorem]
+\newtheorem{lemma}[theorem]{Lemma}
+\numberwithin{theorem}{subsection}
+\newtheorem{definition}{Definition}
+
+\title{Combinatorial calculation of Clebsch-Gordan coefficients by elementary means: a pedagogical guide}
+\author{Jacey Ong \\ {\small \textit{Khia Asylum Institute, University of Cuntenserven}}}
+\date{March 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+In this article, I'll explain how Clebsch-Gordan (CG) coefficients are defined, with all the necessary prerequisites explained, as well as their calculation through the iterative application of Racah's recursion relations and the orthogonality constraint of the spin eigenvectors alone - the full application of which involves relatively elementary concepts from combinatorics and linear algebra such as Pascal's triangle and null spaces. This work is inspired by Frederic Schuller's excellent lectures on quantum theory\footnote{\small\url{https://www.youtube.com/watch?v=gr0acx-dpPw}}. The Python implementation can be found on my Github repository\footnote{\small\url{https://github.com/Jacey-Ong/clebsch-gordan-coeff-calcs}}. 
+\end{abstract}
+
+\section{Context and Preliminaries}
+\textit{\small While this article reviews key points, it still assumes familiarity with quantum spin and entangled states. Refer to Prof. Schuller's lecture notes for more information\footnote{\small\url{https://mathswithphysics.blogspot.com/2016/07/frederic-schullers-lectures-on-quantum.html}}.}
+\subsection{Spectrum of a general spin algebra}
+In quantum theory, one is typically interested in the \textit{spectrum} of observables (self-adjoint operators in a separable Hilbert space), which corresponds to the set of possible experimental outcomes. One of these observables is angular momentum. In $\mathbb{R}^3$, the angular momentum operators ${S_{x},S_{y},S_{z}}$ satisfy the following commutation relations (to mathematicians, an $\mathfrak{su}(2)$ \textit{Lie algebra}):
+\begin{equation}
+[S_{x}, S_{y}] = iS_{z} \quad
+[S_{y}, S_{z}] = iS_{x} \quad
+[S_{z}, S_{x}] = iS_{y}
+\label{spin_lie_algebra}
+\end{equation}
+It's then natural to ask the question of how much one can know about the spin spectrum, $\sigma(S_{i})$, merely from such commutation relations alone. The answer is \textit{a lot}, and in the process of finding the spectra, one goes through the construction of another set of operators: $S^2$ (\textit{Casimir operator}), $S_{+}$ (\textit{raising operator}), and $S_{-}$ (\textit{lowering operator}), defined as the following:    
+\begin{align}
+\label{casimir}
+S^2 &= S_{x}^2 + S_{y}^2 + S_{z}^2 \\
+\label{raising}
+S_{+} &= S_{x} + iS_{y} \\
+\label{lowering}
+S_{-} &= S_{x} - iS_{y}
+\end{align}
+
+While $S^2$ is still self-adjoint, unlike the original angular momentum operators, $S_{+}$ and $S_{-}$ are \textbf{not} - in fact, $(S_{+})^* = S_{-}$ and $(S_{-})^* = S_{+}$. By exploiting the fact that $S^2$ and $S_{z}$ commute ($S^2$ commutes with $S_{x}$ and $S_{y}$ as well, an important property!), and thus have a common set of eigenvectors, one can conclude (after many arguments and calculations that Frederic Schuller masterfully explains) that:
+\begin{enumerate}
+	\setlength{\itemsep}{0pt}
+	\item $j(j+1)$ is the eigenvalue of $S^2$, where $j$ is a half-integer, and so the system where the operators are defined is called a \textbf{spin-$j$ system}.
+	\item $m$ is the eigenvalue of $S_i$ where $|m| \leq |j|$, and can take values given by the spectrum of $S_i$: $\sigma(S_{i}) = \{-j,-j+1,-j+2,...,j-2,j-1,j\}$, for a spin-$j$ system.
+	\item The Hilbert space dimension of a spin-$j$ system, $\dim(\mathcal{H}) = 2j + 1$
+\end{enumerate}
+This sounds quite abstract at first, but if you've taken a chemistry class you've already seen this before! Particularly in the context of an electron around a nucleus: $j$ is known as $l$ or the \textit{azimuthal quantum number}, pertaining to the orbitals (e.g. $l = 0$ is an s-orbital), and $m$ is the \textit{magnetic quantum number}. Since the $S_{i}$'s are all self-adjoint operators, \textbf{the spectral theorem} guarantees that the eigenvectors form an orthogonal basis, which could be made into an orthonormal basis. This orthonormal basis of eigenvectors can be labelled in terms of their corresponding quantum numbers, either as $\Phi_{j,m}$, or in more popular Dirac-style notation, as a ket: $|j,m\rangle$.\\
+
+From the construction of such operators (\ref{casimir}), (\ref{raising}), (\ref{lowering}), one of \textit{the most} important lemmas (which will be used \textit{a lot} in calculating Clebsch-Gordan coefficients) is on the action of raising/lowering operators on the spin eigenvectors, explaining why they have that name too.
+\begin{lemma}\label{raising_lowering_action}
+$S_{\pm}\,|j,m\rangle$, a common eigenvector for $S^2$ and $S_{z}$, satisfies
+\begin{equation*}
+S_{\pm}\,|j,m\rangle = \sqrt{\,j(j+1) - m(m \pm 1)\,}\,|j,m \pm 1\rangle.
+\end{equation*}
+\end{lemma}
+From the Lemma \ref{raising_lowering_action}, it is clear to see what the raising/lowering operator does: it 'eats' a spin eigenvector, and then 'spits out' another spin eigenvector \textbf{with the $m$-value raised/lowered by 1}, \textit{times a factor} (the square root thing). From now on, we'll refer to this factor by the following:
+\begin{equation}\label{raising_lowering_factor}
+C_{\pm}(j,m) := \sqrt{\,j(j+1) - m(m \pm 1)\,}
+\end{equation}
+This factor is important and would appear every time the lowering operators are applied, so it's done for convenience and brevity. 
+
+\subsection{Entangled systems}
+In quantum mechanics, composite quantum systems often exhibit correlations that exceed what is expected classically (Bell inequality violations and all that), and this implies that there's information about the joint system that cannot be merely captured by considering the two subsystems separately. Such phenomenon is typically referred to as \textit{entanglement} and it is captured by the formalism of \textbf{tensor products}.\\
+
+Given two separable Hilbert spaces, $\mathcal{H}_{A}$ of dimension $\dim(\mathcal{H}_{A})$ with orthonormal (ON) bases $|e_{i}\rangle,\ i=1,2,...,\dim(\mathcal{H}_{A})$ and $\mathcal{H}_{B}$ of dimension $\dim(\mathcal{H}_{B})$ with ON-bases $|f_{j}\rangle,\ j=1,2,...,\dim(\mathcal{H}_{B})$, their tensor product is then defined by the set:
+\begin{equation}\label{tensor_product}
+\mathcal{H}_{A} \otimes \mathcal{H}_{B} 
+= \left\{\sum_{i=1}^{\dim(\mathcal{H}_{A})}\, 
+\sum_{j=1}^{\dim(\mathcal{H}_{B})}
+a_{ij}|e_{i}\rangle \otimes |f_{j}\rangle\,\Bigg|\, a_{ij} \in \mathbb{C}, 
+\sum_{i,j} |a_{ij}|^2 < \infty
+\right\}
+\end{equation}
+Where $|e_{i}\rangle \otimes |f_{j}\rangle$ are now the new ON-basis of $\mathcal{H}_{A}\otimes\mathcal{H}_{B}$, and it immediately follows that $\dim(\mathcal{H}_{A}\otimes\mathcal{H}_{B}) = \dim(\mathcal{H}_{A})\dim(\mathcal{H}_{B})$. Now the tensor product space is defined, how does the tensor product of vectors work? Suppose we have vectors $|\alpha\rangle \in \mathcal{H}_{A}$, $|\beta\rangle, |\gamma\rangle \in \mathcal{H}_{B}$, and $c,d \in \mathbb{C}$. Then the following rules apply:
+\begin{itemize}\label{tensor_prod_rules}
+	\item\textbf{Left and right distributivity}:\\
+	$|\alpha\rangle \otimes (|\beta\rangle + |\gamma\rangle)
+	= |\alpha\rangle\otimes|\beta\rangle + 
+	|\alpha\rangle\otimes|\gamma\rangle
+	$\\
+	$(|\alpha\rangle + |\beta\rangle) \otimes |\gamma\rangle 
+	= |\alpha\rangle\otimes|\gamma\rangle + 
+	|\beta\rangle\otimes|\gamma\rangle$ 
+	\item\textbf{Scalar multiplication linearity}:
+	$(c|\alpha\rangle) \otimes (d|\beta\rangle) = 
+	cd(|\alpha\rangle\otimes|\beta\rangle)
+	$
+\end{itemize}
+
+It's important to emphasize, however, that all of these introduce a subtlety here. The tensor product $\mathcal{H}_{A} \otimes \mathcal{H}_{B}$ doesn't just contain pairs of elements from $\mathcal{H}_{A}$ and $\mathcal{H}_{B}$, but it also contains \textbf{whatever} \textit{finite linear combinations} of such pairings. So $\mathcal{H}_{A} \otimes \mathcal{H}_{B}$ is \textit{strictly bigger} than what you might think of as the set $\{\alpha\otimes\beta\, |\, \alpha \in \mathcal{H}_{A}, \beta \in \mathcal{H}_{B}\}$. This has a drastic consequence - there are elements in $\mathcal{H}_{A} \otimes \mathcal{H}_{B}$ that \textbf{can't} be expressed as a mere pairing of an element from $\mathcal{H}_{A}$ and $\mathcal{H}_{B}$. For example, for $\dim(\mathcal{H}_{A}) = \dim(\mathcal{H}_{B}) = 2$, suppose the vectors $|\psi\rangle \in \mathcal{H}_{A}$ and $|\phi\rangle \in \mathcal{H}_{B}$ are expressed in terms of their respective bases:
+\begin{align}\label{psi_n_phi}
+|\psi\rangle &= c_{1}|e_{1}\rangle + c_{2}|e_{2}\rangle \\
+|\phi\rangle &= d_{1}|f_{1}\rangle + d_{2}|f_{2}\rangle
+\end{align}
+Their tensor product, $|\psi\rangle \otimes |\phi\rangle$, in basis form, is expressed as a linear combination of all possible pairings of the individual bases of $\mathcal{H}_{A}$ and $\mathcal{H}_{B}$:
+\begin{equation}\label{tensor_prod_basis_expand}\small
+|\psi\rangle \otimes |\phi\rangle = 
+c_{1}d_{1}|e_{1}\rangle\otimes|f_{1}\rangle + 
+c_{2}d_{1}|e_{2}\rangle\otimes|f_{1}\rangle + 
+c_{1}d_{2}|e_{1}\rangle\otimes|f_{2}\rangle + 
+c_{2}d_{2}|e_{2}\rangle\otimes|f_{2}\rangle
+\end{equation}
+Now, suppose an experimenter prepared a state of such form:
+\begin{equation}\label{entangled}
+|\chi\rangle = \frac{1}{\sqrt{2}}|e_{1}\rangle\otimes|f_{1}\rangle +
+\frac{1}{\sqrt{2}}|e_{2}\rangle\otimes|f_{2}\rangle 
+\end{equation}
+Thus the coefficients of $|\chi\rangle$ are $a_{11}=a_{22}=\frac{1}{\sqrt{2}}$ and $a_{21}=a_{12}=0$. Now, the question: does there exist $|\psi\rangle$ and $|\phi\rangle$ such that $|\chi\rangle = |\psi\rangle \otimes |\phi\rangle$? If that is the case, then there must exist $c_{1}, c_{2}, d_{1}, d_{2}$ such that $a_{ij} = c_{i}d_{j}$ for all $i,j = 1,2$. However, assuming there is such $c_{i}$'s and $d_{j}$'s leads to a contradiction: since $a_{11}$ and $a_{22}$ are both non-zero, this implies $c_{1}, c_{2}, d_{1}, d_{2}$ are all non-zero, but this contradicts that $a_{21} = c_{2}d_{1} = 0$ or $a_{12} = c_{1}d_{2} = 0$ (this cannot be satisfied for $\mathbb{R}$ or $\mathbb{C}$ number fields). Therefore, the state $|\chi\rangle$, in a sense, can't be "factorized" into $|\psi\rangle$ and $|\phi\rangle$. \textbf{This, in essence, is what it means to be an \textit{entangled} state}, and $|\chi\rangle$ is an example of a \textit{maximally entangled} state.\\
+
+Another crucial thing to understand is how the \textbf{inner product} works in tensor product spaces (which would be heavily used later when applying the orthogonality constraint in $j$-lowering for CG calculations). Basically the inner product in $\mathcal{H}_{A} \otimes \mathcal{H}_{B}$ just inherits the inner product from $\mathcal{H}_{A}$ and $\mathcal{H}_{B}$. 
+For $|\varphi\rangle, |\varphi'\rangle \in \mathcal{H}_{A}$ and $|\omega\rangle, |\omega'\rangle \in \mathcal{H}_{B}$, and we define by mere notation that $|\varphi\rangle\otimes |\omega\rangle :=|\varphi\otimes \omega\rangle$ (same applies to bras):
+\begin{equation}\label{tensor_inner_prod}
+\langle \varphi \otimes \omega | \varphi' \otimes \omega' \rangle_{\mathcal{H}_{A} \otimes \mathcal{H}_{B}} =
+\langle \varphi | \varphi'\rangle_{\mathcal{H}_{A}} 
+\langle \omega | \omega'\rangle_{\mathcal{H}_{B}}
+\end{equation}
+The way the tensor product space inherits its inner product from the inner product of its constituent spaces justifies the statement made earlier about Eq.(\ref{tensor_product}), which was initially said without justification:
+\begin{theorem}\label{tensor_ON_basis}
+Let $\{e_{i}\}_{i=1,2,...,\dim(\mathcal{H}_{A})}$ and $\{f_{j}\}_{j=1,2,...,\dim(\mathcal{H}_{B})}$ be the (Schauder) ON-bases of $\mathcal{H}_{A}$ and $\mathcal{H}_{B}$, respectively. Then the (Schauder) ON-basis for $\mathcal{H}_{A}\otimes \mathcal{H}_{B}$ is
+$\{e_{i} \otimes f_{j}\}_{i=1,2,...,\dim(\mathcal{H}_{A}),\ j=1,2,...,\dim(\mathcal{H}_{B})}$.
+\end{theorem}
+\begin{proof}
+We're going to prove that the inner product for $\mathcal{H}_{A}\otimes \mathcal{H}_{B}$ implies the orthogonality of $\{e_{i} \otimes f_{j}\}$. Take any arbitrary $|e_{i}\rangle, |e_{j}\rangle\in \mathcal{H}_{A}$ and $|f_{k}\rangle, |f_{l}\rangle\in \mathcal{H}_{A}$ where $i,j=1,2,...,\dim(\mathcal{H}_{A})$ and $k,l=1,2,...,\dim(\mathcal{H}_{B})$. Evaluating the inner product:
+\begin{align*}
+\langle e_{i}\otimes f_{k} | e_{j}\otimes f_{l}\rangle = 
+\langle e_{i} | e_{j}\rangle \langle f_{k} | f_{l}\rangle = \delta_{ij}\delta_{kl}
+\end{align*}
+Since $\delta_{ij}\delta_{kl}=0$ for $i\neq j\neq k\neq l$, then this means that the bases of $\mathcal{H}_{A}\otimes \mathcal{H}_{B}$ are also orthogonal, and w.l.o.g. also ortho\textit{normal} via normalization.
+\end{proof}
+This result is useful later once we have to deal with the spin eigenvectors for composite systems in the coupled and product representations.\\
+
+The final important thing to understand in entangled systems is how do tensor products of \textbf{operators} work. Let $A: \mathcal{H}_{A} \rightarrow \mathcal{H}_{A}$ and $B: \mathcal{H}_{B} \rightarrow \mathcal{H}_{B}$. Given that $|\psi\rangle \in \mathcal{H}_{A}$ and $|\phi\rangle \in \mathcal{H}_{B}$, $A \otimes B$ is then defined as:
+\begin{align}\label{operator_tensor_prod}
+A \otimes B: {\mathcal{H}_{A} \otimes \mathcal{H}_{B}} 
+&\rightarrow
+{\mathcal{H}_{A} \otimes \mathcal{H}_{B}} \nonumber \\
+|\psi\rangle \otimes |\phi\rangle &\mapsto (A \otimes B)|\psi\rangle \otimes |\phi\rangle := 
+A|\psi\rangle\otimes B|\phi\rangle
+\end{align}
+Intuitively, $A$ and $B$ acts on each constituent vector of the tensor product elements separately. Because $A$ and $B$ act independently, one could "lift" the notion of an individual operator to the tensor product space:
+\begin{align}\label{lifted_operators_1}
+A: \mathcal{H}_{A} \rightarrow \mathcal{H}_{A} &\Rightarrow  A\otimes\operatorname{id}_{\mathcal{H}_{B}}: \mathcal{H}_{A}\otimes\mathcal{H}_{B} \rightarrow \mathcal{H}_{A}\otimes\mathcal{H}_{B}\\
+\label{lifted_operators_2}
+B: \mathcal{H}_{B} \rightarrow \mathcal{H}_{B} &\Rightarrow
+\operatorname{id}_{\mathcal{H}_{A}}\otimes B: \mathcal{H}_{A}\otimes\mathcal{H}_{B} \rightarrow \mathcal{H}_{A}\otimes\mathcal{H}_{B}
+\end{align}  
+These lifted operators, $A\otimes\operatorname{id}_{\mathcal{H}_{B}}$ and $\operatorname{id}_{\mathcal{H}_{A}}\otimes B$, act as you expect them to: do their action on one part of the tensor product and leave the other one unchanged (thus, the identity operator or $\operatorname{id}_{\mathcal{H}}$). A simple yet important result for our purposes is the following:
+\begin{theorem}\label{lifted_commute}
+The operators, $A\otimes\,\operatorname{id}_{\mathcal{H}_{B}}$ and $\operatorname{id}_{\mathcal{H}_{A}}\otimes B$, are commutative.
+\end{theorem}
+\begin{proof}
+Take any arbitrary vectors $|\alpha\rangle \in \mathcal{H}_{A}$ and $|\beta\rangle \in \mathcal{H}_{B}$ where the commutator could act upon, then evaluate the expression:
+\begin{align*}
+[A\otimes\operatorname{id}_{\mathcal{H}_{B}} , \operatorname{id}_{\mathcal{H}_{A}}\otimes B]|\alpha\rangle\otimes |\beta\rangle 
+&:= (A\otimes\operatorname{id}_{\mathcal{H}_{B}})
+|\alpha\rangle\otimes B|\beta\rangle \\&- (\operatorname{id}_{\mathcal{H}_{A}}\otimes B)A|\alpha\rangle\otimes |\beta\rangle\\
+&= A|\alpha\rangle \otimes B|\beta\rangle - A|\alpha\rangle \otimes B|\beta\rangle = 0 \qedhere
+\end{align*}
+\end{proof}
+
+There's also another important theorem regarding the tensor products of observables:
+\begin{theorem}\label{tensor_self-adjoint}
+If $A: \mathcal{H}_{A} \rightarrow \mathcal{H}_{A}$ and $B: \mathcal{H}_{B} \rightarrow \mathcal{H}_{B}$ are both self-adjoint, then their tensor product, $A \otimes B$, is also self-adjoint.
+\end{theorem}
+This means that the tensor product of observables is also an observable - I mean \textit{it better be}, right? Otherwise quantum mechanics is in shambles and would be ill-equipped for two (or more) body systems. \\
+
+Now, for simplicity, suppose we only consider observables $A$ and $B$ that only admit a pure-point spectrum (which \textit{is} the case anyway for spin operators where $\dim(\mathcal{H})$ is finite) - so their individual spectrum merely consists of eigenvalues satisfying the following equations (assuming no degeneracy):
+\begin{align}
+A|\alpha_{i}\rangle &= a_{i}|\alpha_{i}\rangle\\
+B|\beta_{j}\rangle &= b_{j}|\beta_{j}\rangle
+\end{align}
+Where $a_{i}, b_{j} \in \mathbb{R}$ are the eigenvalues associated with the $|\alpha_{i}\rangle$ and $\beta_{j}\rangle$, respectively. Evaluating $A\otimes B$ on the tensor product of $A$ and $B$ eigenvectors:
+\begin{align}
+(A\otimes B)|\alpha_{i}\rangle\otimes |\beta_{j}\rangle
+&= A|\alpha_{i}\rangle \otimes B|\beta_{j}\rangle \\
+&= a_{i}|\alpha_{i}\rangle \otimes b_{j}|\beta_{j}\rangle \nonumber \\
+&= a_{i}b_{j}|\alpha_{i}\rangle \otimes |\beta_{j}\rangle \nonumber
+\end{align}
+This is true for any $i$ or $j$, and thus the spectrum of $A\otimes B$ is the \textit{Minkowski product} (\textbf{not} to be confused with Minkowski metric in relativity!) of the spectrum of A and B:\begin{theorem}\label{tensor_spectrum}
+Given self-adjoint operators, $A: \mathcal{H}_{A} \rightarrow \mathcal{H}_{A}$ and $B: \mathcal{H}_{B} \rightarrow \mathcal{H}_{B}$, where $\dim(\mathcal{H}_{A}),\ \dim(\mathcal{H}_{B}) < \infty$, the spectrum of $A \otimes B$, which is also self-adjoint, is the following set:
+\[ 
+\sigma(A \otimes B) = \{a \cdot b\ |\ a\in\sigma(A),\ b\in\sigma(B)\}
+\]
+\end{theorem}
+One could also ask how the spectrum combines if we add the two lifted individual operators (mentioned in Theorem \ref{lifted_commute}) together:
+\begin{align}
+(A\otimes\operatorname{id}_{\mathcal{H}_{B}} + \operatorname{id}_{\mathcal{H}_{A}}\otimes B)|\alpha_{i}\rangle\otimes |\beta_{j}\rangle &= 
+(A\otimes\operatorname{id}_{\mathcal{H}_{B}})|\alpha_{i}\rangle\otimes |\beta_{j}\rangle \nonumber \\ &+ (\operatorname{id}_{\mathcal{H}_{A}}\otimes B)|\alpha_{i}\rangle\otimes |\beta_{j}\rangle \nonumber \\
+&= a_{i}|\alpha_{i}\rangle\otimes |\beta_{j}\rangle + |\alpha_{i}\rangle\otimes b_{j}|\beta_{j}\rangle \nonumber \\
+&= (a_{i} + b_{j})|\alpha_{i}\rangle\otimes |\beta_{j}\rangle 
+\end{align}
+Thus, we get what you might intuitively expect: the spectrum is just the \textit{Minkowski sum} of the spectrum of the individual operators:
+\begin{theorem}\label{add_spectrum}
+Given self-adjoint operators, $A: \mathcal{H}_{A} \rightarrow \mathcal{H}_{A}$ and $B: \mathcal{H}_{B} \rightarrow \mathcal{H}_{B}$, where $\dim(\mathcal{H}_{A}),\ \dim(\mathcal{H}_{B}) < \infty$, the spectrum of $A\otimes\operatorname{id}_{\mathcal{H}_{B}} + \operatorname{id}_{\mathcal{H}_{A}}\otimes B$
+is the following set:
+\[
+\sigma(A\otimes\operatorname{id}_{\mathcal{H}_{B}} + \operatorname{id}_{\mathcal{H}_{A}}\otimes B) = \{a + b\ |\ a\in\sigma(A),\ b\in\sigma(B)\}
+\]
+\end{theorem}
+Both Theorems \ref{tensor_spectrum} and \ref{add_spectrum} will have crucial implications for the spectrum of joint spin eigenvectors for a system of entangled pairs, and thus for how we would obtain the Clebsch-Gordan coefficients. 
+
+\section{Calculation of Clebsch-Gordan Coefficients}
+\subsection{Total spin operators and the spin eigenvectors in coupled and product basis}
+After knowing how spin works for a single quantum system, and also how individual quantum systems can be joined together via entanglement, it's then natural to ask, about how angular momentum "adds up" in quantum mechanics. In classical physics, it's a common scenario where the angular momentum of one subsystem is tied to another, either via a physical link (e.g., a common axle) or via forces (e.g., gravity, like the Earth and Moon).\\
+
+Recall from the definitions in Eq.(\ref{lifted_operators_1}) and (\ref{lifted_operators_2}) that the action of operators on the individual vector spaces can be lifted to the tensor product space, thus the same holds for spin operators in $\mathbb{R}^3$. So, do the lifted spin operators like $A_{x}\otimes \mathbb{1}$ (where $\mathbb{1} := \operatorname{id}_{H}$ for brevity) still follow the commutation relations like in Eq.(\ref{spin_lie_algebra})? Well, yes!
+\begin{theorem}\label{lifted_spin_algebra}
+Let $A_{x},A_{y},A_{z}$ be the spin operators on $\mathcal{H}_{A}$ and $B_{x},B_{y},B_{z}$ be the spin operators on $\mathcal{H}_{B}$. Then $A_{i}\otimes \mathbb{1}$ and $\mathbb{1}\otimes B_{i}$ for $i=x,y,z$ also satisfy the commutation relations on $\mathcal{H}_{A}\otimes \mathcal{H}_{B}$.
+\end{theorem}
+\begin{proof}
+For this, we evaluate the commutator on the lifted spin operators $A_{x}\otimes \mathbb{1}$, $A_{y}\otimes \mathbb{1}$ on any arbitrary vector $|\alpha\rangle\in\mathcal{H}_{A}$ and $|\beta\rangle\in\mathcal{H}_{B}$:
+\begin{align*}
+[A_{x}\otimes \mathbb{1},A_{y}\otimes \mathbb{1}](|\alpha\rangle\otimes |\beta\rangle) 
+&:=(A_{x}\otimes \mathbb{1})A_{y}|\alpha\rangle\otimes |\beta\rangle - (A_{y}\otimes \mathbb{1})A_{x}|\alpha\rangle\otimes |\beta\rangle\\
+&= A_{x}A_{y}|\alpha\rangle\otimes |\beta\rangle - A_{y}A_{x}|\alpha\rangle\otimes |\beta\rangle\\
+&= (A_{x}A_{y}|\alpha\rangle - A_{y}A_{x}|\alpha\rangle)\otimes |\beta\rangle\\
+&= ([A_{x},A_{y}]|\alpha\rangle)\otimes|\beta\rangle\\
+&= i(A_{z}|\alpha\rangle)\otimes |\beta\rangle 
+:= i(A_{z}\otimes\mathbb{1})(|\alpha\rangle \otimes |\beta\rangle) \qedhere
+\end{align*}
+The proof just involves the application of the definitions from Eq.\ref{lifted_operators_1} and \ref{lifted_operators_2}, definition of the commutator and properties of tensor products of vectors like right distributivity and scalar multiplication. You can also show that this holds true for all $A_{i}$ and $B_{i}$ as an exercise.
+\end{proof}
+
+From the lifted spin operators we now define the \textbf{\textit{joint} spin operator}:
+\begin{equation}\label{joint_spin}
+J_{i} := A_{i}\otimes\mathbb{1} + \mathbb{1}\otimes B_{i},\quad i=x,y,z
+\end{equation}
+\begin{theorem}\label{total_spin_algebra}
+The joint spin operators (also called as \textbf{total spin}), $J_{i}$, also satisfies the spin commutation relations.
+\end{theorem}
+\begin{proof}
+We'll evaluate $[J_{x},J_{y}]$ for this proof. Similar calculations apply for $[J_{y},J_{z}]$ and $[J_{z},J_{x}]$. Applying the bilinearity of the commutator:
+\begin{align*}
+[J_{x},J_{y}] &:= [A_{x}\otimes\mathbb{1} + \mathbb{1}\otimes B_{x}, A_{y}\otimes\mathbb{1} + \mathbb{1}\otimes B_{y}]\\
+&= [A_{x}\otimes\mathbb{1}, A_{y}\otimes\mathbb{1}] + 
+[\mathbb{1}\otimes B_{x}, A_{y}\otimes\mathbb{1}]\\ 
+&+ [A_{x}\otimes\mathbb{1}, \mathbb{1}\otimes B_{y}] + [\mathbb{1}\otimes B_{x}, \mathbb{1}\otimes B_{y}]\\
+&= i(A_{z}\otimes\mathbb{1}) + i(\mathbb{1}\otimes B_{z}) := iJ_{z}
+\end{align*}
+We know the terms of the form $[A_{i}\otimes\mathbb{1},\mathbb{1}\otimes B_{j}]$ and $[\mathbb{1}\otimes B_{i},A_{j}\otimes\mathbb{1}]$ vanish due to Theorem \ref{lifted_commute}.
+\end{proof}
+
+Now we have our joint spin operators $J_{i}$, one can then define the \textbf{joint Casimir operator} and the \textbf{joint ladder operators}:
+\begin{align}\label{joint_casimir}
+J^2 &:= J_{x}^2 + J_{y}^2 + J_{z}^2\\
+\label{joint_ladder}
+J_{\pm} &:= A_{\pm}\otimes\mathbb{1} + \mathbb{1}\otimes B_{\pm}
+\end{align}
+
+The terms in the Eq.(\ref{joint_ladder}) are especially important and will be used for $m$-lowering in both coupled and product eigenvector bases, which would be explained later. First, the spectrum of these joint spin operators. 
+\begin{corollary}\label{joint_spin_spectrum}
+From Theorem \ref{add_spectrum}, the spectrum of the joint spin operators $J_{i}$, where its eigenvalues are denoted by $\mathrm{\mathbf{M}}$, is obtained:
+\begin{equation}\small
+\sigma(J_{i}) = \{-(j_{A}+j_{B}),-(j_{A}+j_{B})+1,...,j_{A}+j_{B}-1,j_{A}+j_{B}\}
+\end{equation}
+\end{corollary}
+Note that $J_{\pm}$ isn't a self-adjoint operator so asking about it's spectrum has no physical meaning. However, like in Lemma \ref{raising_lowering_factor}, applying it to the joint spin eigenbasis does introduce the same $C_{\pm}(j,m)$ factor, and keeping track of these factors would be crucial in calculating the CG coefficients. Obtaining the spectrum of $J^2$, however, is more difficult. Before we get into this, it will be necessary to first introduce a new notion, which is the \textbf{direct sum} of vector spaces, defined as the following:
+\begin{equation}\label{direct_sum_def}
+\mathcal{H}_{A} \oplus \mathcal{H}_{B} := \{(|\alpha\rangle,|\beta\rangle)\, |\, |\alpha\rangle \in \mathcal{H}_{A},\ |\beta\rangle \in \mathcal{H}_{B}, \mathcal{H}_{A}\cap\mathcal{H}_{B} = \{0\} \}
+\end{equation}
+The null intersection condition is to make sure that every vector in $\mathcal{H}_{A} \oplus \mathcal{H}_{B}$ is specified by a \textit{unique} tuple of vectors from $\mathcal{H}_{A}$ and $\mathcal{H}_{B}$. Analogous to the tensor product, it also immediately follows from the definition that $\dim(\mathcal{H}_{A}\oplus \mathcal{H}_{B}) = \dim(\mathcal{H}_{A})+ \dim(\mathcal{H}_{B})$. Each tuple also satisfies the following linearity condition:
+\begin{equation}\label{direct_sum_rules}
+(a|\alpha\rangle,b|\beta\rangle) + (c|\varphi\rangle,d|\omega\rangle) = (a|\alpha\rangle + c|\varphi\rangle, b|\beta\rangle +  d|\omega\rangle)
+\end{equation}
+Intuitively, this means that only the terms in the "same tuple slot", i.e. corresponding to the same vector space $\mathcal{H}$ can be added together. A familiar example of a direct sum is $\mathbb{R}^2 = \mathbb{R} \oplus \mathbb{R}$.
+
+Now, we can state the theorem regarding the spectrum of $J^2$:
+\begin{theorem}\label{Clebsch-Gordan-decomposition}
+(Clebsch-Gordan decomposition). Let $V^{(j_A)}$ denote the Hilbert space associated with a spin-$j_A$ system with $\dim(V^{(j_A)}) = 2j_{A}+1$, and $V^{(j_B)}$ for a spin-$j_B$ system with $\dim(V^{(j_B)}) = 2j_{B}+1$. Then the tensor product $V^{(j_A)}\otimes V^{(j_B)}$ can be decomposed into the following direct sum:
+\begin{equation*}
+V^{(j_A)}\otimes V^{(j_B)} = V^{(j_A + j_B)}\oplus V^{(j_A + j_B - 1)}\oplus V^{(j_A + j_B - 2)}\oplus,...,\oplus V^{(|j_A - j_B|)}
+\end{equation*}
+\end{theorem}
+\begin{proof}
+If you have solid foundations in group and representation theory, you could look into Section 9.4.1. of Peter Woit's \textit{Quantum Physics, Groups and Representations}\footnote{\url{https://www.math.columbia.edu/~woit/QM/fall-course.pdf}} goes into more detail about the properties of the $\mathfrak{su}(2)$ Lie algebra, although note that his notation is different, where instead of spin-$j$ he uses $n := 2j$ (mathematicians don't like half-integers for some reason). What I can present instead is a sanity check that the vector space dimensions on LHS and RHS of Theorem \ref{Clebsch-Gordan-decomposition} match. First, recall that $\dim(\mathcal{H}_{A}\otimes\mathcal{H}_{B}) = \dim(\mathcal{H}_{A})\dim(\mathcal{H}_{B})$ and $\dim(\mathcal{H}_{A}\oplus \mathcal{H}_{B}) = \dim(\mathcal{H}_{A})+ \dim(\mathcal{H}_{B})$. From this, it's apparent that LHS evaluates as follows: 
+\[ \dim(V^{(j_A)}\otimes V^{(j_B)}) = \dim(V^{(j_A)}) \dim(V^{(j_B)}) = (2j_A + 1)(2j_B + 1)\]
+Evaluating the RHS, w.l.o.g., we assume that $j_A > j_B$, so we can drop the absolute value sign, and express $j_A - j_B$ as $j_A + j_B - 2j_B$ instead:
+\begin{align*}\small
+&\dim(V^{(j_A+j_B)})+\dim(V^{(j_A+j_B-1)})+...+\dim(V^{(j_A+j_B-n)})+...+\dim(V^{(j_A+j_B-2j_B)})\\ &= [2(j_A+j_B)+1]+[2(j_A+j_B)-1]+...+[2(j_A+j_B)-(2n-1)]+...\\& +[2(j_A + j_B) - (2(2j_B)-1)] = \sum_{n=0}^{2j_B}[2(j_A+j_B)-(2n-1)] \\
+&= \sum_{n=0}^{2j_B}2(j_A+j_B) - \sum_{n=0}^{2j_B}(2n-1) = (2j_B+1)[2(j_A+j_B)] + 1 - \sum_{n=1}^{2j_B}(2n-1)\\
+&=4j_Aj_B + 4j_{B}^2 + 2j_A + 2j_B + 1 - 4j_{B}^2 = 4j_Aj_B + 2j_A + 2j_B + 1 = (2j_A + 1)(2j_B + 1) 
+\end{align*} 
+Recall the basic fact that the sum from 1 to the $k$-th odd number is $k^2$. Thus, this verifies that the CG decomposition is admissible. 
+\end{proof}
+
+\begin{corollary}\label{joint_Casimir_spectrum}
+Given Theorem \ref{Clebsch-Gordan-decomposition}, it follows that the spectrum of the joint Casimir operator, $J^2$, where the eigenvalues are:
+\begin{equation*}\small
+\sigma(J^2) = \{\mathrm{\mathbf{J}}(\mathrm{\mathbf{J}}+1)\, |\, \mathrm{\mathbf{J}} = (j_A+j_B),(j_A+j_B-1),(j_A+j_B-2),...,|j_A-j_B|\}
+\end{equation*}
+\end{corollary}
+Theorem \ref{Clebsch-Gordan-decomposition} seems very abstract at first, but it has a real physical consequence and also delineates where quantum physics departs from our classical intuitions. In classical mechanics, the angular momentum of the system is just a simple sum of the angular momentum of its subsystems, and so classically you would expect that adding a spin-$j_A$ and spin-$j_B$ system would only yield a spin-($j_A + j_B$) system. But, as the CG decomposition theorem showed earlier, you \textit{don't just} get a spin-($j_A+j_B$), but also along with it \textit{a family of other lower total spin systems} from spin-($j_A+j_B-1)$ down to spin-($|j_A-j_B|$). \\
+
+Another fascinating physical manifestation of Theorem \ref{Clebsch-Gordan-decomposition} is in BCS (\textit{Bardeen-Cooper-Schrieffer}) superconductivity. Electrons have a spin of $1/2$, and according to the spin statistics theorem, particles that possess a half-integer spin (\textit{fermions}) follow the Pauli exclusion principle, while those with integer spin (\textit{bosons}) don't, and so arbitrarily many bosons can occupy the ground state. In superconductors, below a critical temperature, electrons can actually pair up due to lattice phonon exchange and create \textit{Cooper pairs}. This creates the following composite system:
+\begin{align}
+V^{(1/2)} \otimes V^{(1/2)} &= V^{(1)} \oplus V^{(0)}\\
+\dim(V): [2(1/2)+1]\times[2(1/2)+1] &= [2(1)+1] + [2(0) + 1] \\
+2 \times 2 = 3 + 1 \nonumber
+\end{align}
+Notice that it decomposes into a spin-1 (a \textit{triplet} state because $\dim(V^{(1)})=3$) and a spin-0 system (a \textit{singlet} state because $\dim(V^{(0)})=1$), both of which are integer spins, and thus is not subject to the Pauli exclusion principle! This means that arbitrarily many Cooper pairs can condense in the same quantum state and energy level, which makes them impervious to scattering, since the energy cost to break the condensate is greater than the scattering energy below the critical temperature. \\
+
+We can then proceed with finding the eigenbasis of the joint spin operators. As it turns out, there are two ways to do this, and you get two different sets of basis eigenvectors. The first set of ON-eigenbasis the "\textit{coupled} basis", which refers to the composite system as a whole, denoted by $|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle$, and they are the eigenvector solutions of the following eigenvalue equations:
+\begin{align}
+J^2|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle &= \mathrm{\mathbf{J}}(\mathrm{\mathbf{J}}+1)|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle \\
+J_z|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle &= \mathrm{\mathbf{M}}|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle\\
+(A^2\otimes\mathbb{1})|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle &= j_A(j_A + 1)|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle\\
+(\mathbb{1}\otimes B^2)|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle &= j_B(j_B + 1)|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle
+\end{align} 
+
+The second set of ON-eigenbasis is the "\textit{product} basis", and it is denoted by $|j_A,m_A\rangle_{\mathcal{H}_A} \otimes |j_B,m_B\rangle_{\mathcal{H}_B} := |j_A,m_A,j_B,m_B\rangle$, and are the eigenvectors for the following eigenvalue equations:
+\begin{align}
+(A^2\otimes\mathbb{1})|j_A,m_A,j_B,m_B\rangle &= j_A(j_A + 1)|j_A,m_A,j_B,m_B\rangle\\
+(\mathbb{1}\otimes B^2)|j_A,m_A,j_B,m_B\rangle &= j_B(j_B + 1)|j_A,m_A,j_B,m_B\rangle\\
+(A_z\otimes\mathbb{1})|j_A,m_A,j_B,m_B\rangle &= m_A|j_A,m_A,j_B,m_B\rangle\\
+(\mathbb{1}\otimes B_z)|j_A,m_A,j_B,m_B\rangle &= m_B|j_A,m_A,j_B,m_B\rangle
+\end{align}
+
+Notice that $|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle$ and $|j_A,m_A,j_B,m_B\rangle$ are eigenvectors for both operators $A^2\otimes\mathbb{1}$ and $\mathbb{1}\otimes B^2$. This means that one basis can be expressed or expanded in terms of another basis:
+\begin{equation}\label{CG-Coeff-define}
+|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle = 
+\sum_{m_A = -j_A}^{j_A} \sum_{m_B = -j_B}^{j_B} \langle j_A,m_A,j_B,m_B\, |\ \mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle |j_A,m_A,j_B,m_B\rangle,  
+\end{equation}
+The inner products $\langle j_A,m_A,j_B,m_B\, |\ \mathrm{\mathbf{J}},\mathrm{\mathbf{M}}\rangle$ are the star of the show - they are none other than the \textbf{Clebsch-Gordan coefficients}! Finally! The CG coefficients are simply the expansion coefficients of the coupled basis in terms of the product basis. Now, we can start calculating them. 
+
+\subsection{Case 1: Maximal $\mathrm{\mathbf{J}}$, non-maximal $\mathrm{\mathbf{M}}$}
+Before heading straight on with the calculation of CGs, it's important to talk about the \textit{consistency conditions}, because not all combinations of quantum numbers in the inner product $\langle j_A,m_A,j_B,m_B\, |\, \mathrm{\mathbf{J}},\mathrm{\mathbf{M}}\rangle$ are allowed. Of course, even in individual spin systems, $|j_i| \geq |m_i|$, and the same goes for the coupled system, $|\mathrm{\mathbf{J}}|
+\geq |\mathrm{\mathbf{M}}|$. If these inequalities are violated, the CGs vanish. Another important consistency condition is a direct consequence of Theorem \ref{Clebsch-Gordan-decomposition} and the spectrum of $J^2$: $|j_A - j_B| \leq \mathrm{\mathbf{J}} \leq (j_A + j_B)$.\\
+
+There are also subtler conditions which, in hindsight make sense. If we apply $J_z$ to both the coupled and product bases:
+\begin{align}\label{M-consistency-1}
+J_z|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle &=
+\mathrm{\mathbf{M}}|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle\\
+\label{M-consistency-2}
+J_z|j_A,m_A\rangle_{\mathcal{H}_A} \otimes |j_B,m_B\rangle_{\mathcal{H}_B} &= (m_A + m_B)|j_A,m_A\rangle_{\mathcal{H}_A} \otimes |j_B,m_B\rangle_{\mathcal{H}_B}
+\end{align}
+Remember that $|\mathrm{\mathbf{J}},\mathrm{\mathbf{M}}\rangle$ is just a linear combination of many $|j_A,m_A\rangle_{\mathcal{H}_A} \otimes |j_B,m_B\rangle_{\mathcal{H}_B}$ terms, and so this imposes a restriction that $\mathrm{\mathbf{M}} = m_A + m_B$, otherwise the CGs vanish as well. With these constraints in mind, we can now outline our plan of attack. 
+\begin{theorem} Racah's recursion algorithm for $\mathrm{\mathbf{M}}$-lowering (general sketch):
+\begin{enumerate}\label{Racah-recursion}
+	\setlength{\itemsep}{0pt}
+	\item Start with the eigenvector associated with the highest $\mathrm{\mathbf{M}}$ eigenvalue possible for the eigenvector $|\mathrm{\mathbf{J}},\mathrm{\mathbf{M}}\rangle$, so $\mathrm{\mathbf{M}} = \mathrm{\mathbf{J}}$. Find the CG coefficients for the eigenvector $|\mathrm{\mathbf{J}},\mathrm{\mathbf{J}}\rangle$. 
+	\item Apply the lowering operator $J_{-}$ to that eigenvector (both in coupled and product representations) to obtain the $|\mathrm{\mathbf{J}},\mathrm{\mathbf{J}}-1\rangle$ eigenvector. Then find its CG coefficients.
+	\item Apply the ladder operator again and again until you reach the $|\mathrm{\mathbf{J}},-\mathrm{\mathbf{J}}\rangle$ eigenvector. This exhausts all the CG coefficients for a given $\mathrm{\mathbf{J}}$-value.
+\end{enumerate}
+\end{theorem}
+The algorithm seems fine until you realize you still need to know the CG coefficients for $|\mathrm{\mathbf{J}},\mathrm{\mathbf{J}}\rangle$ beforehand. However, for the \textit{maximal}-$\mathrm{\mathbf{J}}$ case, where $\mathrm{\mathbf{J}} = j_A + j_B$, this is not a problem since the CGs for $|j_A+j_B,j_A+j_B\rangle$ can be obtained immediately. Given the consistency conditions, the $|j_A+j_B,j_A+j_B\rangle$ admits the following expansion:
+\begin{equation}\label{max_j_and_m}
+|j_A+j_B,j_A+j_B\rangle = \langle j_A,j_A,j_B,j_B\, |\,j_A+j_B,j_A+j_B\rangle\, |j_A, j_A\rangle \otimes |j_B, j_B\rangle
+\end{equation}
+Taking the norm of $|j_A+j_B,j_A+j_B\rangle$, and enforcing the \textit{Condon-Shortley phase convention} where the CGs are real (complex phase is set to 0) and positive for the highest $m_A$ eigenvector, we get \textbf{our first CG coefficient}: \[
+|\langle j_A,j_A,j_B,j_B\, |\,j_A+j_B,j_A+j_B\rangle|^2 = 1 \rightarrow \langle j_A,j_A,j_B,j_B\, |\,j_A+j_B,j_A+j_B\rangle = 1
+\] 
+Now we could start applying the steps in Theorem \ref{Racah-recursion} to obtain all the other CGs for the maximal-$\mathrm{\mathbf{J}}$ case. To see how precisely other CG coefficients are obtained, let's solve for the $|j_A+j_B,j_A+j_B-1\rangle$ case. We'll label our first CG coefficient by $C_{0,0}^0 = 1$. Applying $J_-$ in both sides of Eq. \ref{max_j_and_m}:
+{\small
+\begin{align*}
+J_{-}|j_A+j_B,j_A+j_B\rangle = (A_{-}\otimes\mathbb{1} &+ \mathbb{1}\otimes B_{-})C_{0,0}^{0}|j_A,j_A\rangle\otimes |j_B,j_B\rangle\\
+C_{-}(j_A+j_B,j_A+j_B)|j_A+j_B,j_A+j_B-1\rangle &= C_{-}(j_A,j_A)C_{0,0}^{0}|j_A,j_A-1\rangle\otimes |j_B,j_B\rangle\\ &+ C_{-}(j_B,j_B)C_{0,0}^{0}|j_A,j_A\rangle\otimes |j_B,j_B-1\rangle
+\end{align*}}
+Dividing both sides by $C_{-}(j_A+j_B,j_A+j_B)$, we get:
+\begin{align}
+|j_A+j_B,j_A+j_B-1\rangle &= \frac{C_{-}(j_A,j_A)C_{0,0}^{0}}{C_{-}(j_A+j_B,j_A+j_B)}|j_A,j_A-1\rangle\otimes |j_B,j_B\rangle \nonumber\\ &+ 
+\frac{C_{-}(j_B,j_B)C_{0,0}^{0}}{C_{-}(j_A+j_B,j_A+j_B)}|j_A,j_A\rangle\otimes |j_B,j_B-1\rangle
+\end{align}
+Thus, we obtain \textbf{two new CG coefficients}, and evaluating the $C_{-}$ expressions and simplifying further (remember Eq. \ref{raising_lowering_factor}):
+\begin{align}\label{CG-Coeff-2}
+\langle j_A,j_A-1,j_B,j_B\, |\, j_A+j_B,j_A+j_B-1 \rangle &= \frac{C_{-}(j_A,j_A)C_{0,0}^{0}}{C_{-}(j_A+j_B,j_A+j_B)} = \sqrt{\frac{j_A}{j_A+j_B}}\\
+\label{CG-Coeff-3}
+\langle j_A,j_A,j_B,j_B-1\, |\, j_A+j_B,j_A+j_B-1 \rangle &= 
+\frac{C_{-}(j_B,j_B)C_{0,0}^{0}}{C_{-}(j_A+j_B,j_A+j_B)} = \sqrt{\frac{j_B}{j_A+j_B}}
+\end{align}
+From this, the steps on how the lowering operators help us obtain the CG coefficients is clear: (1) apply $J_{-}$ to the eigenvector $|\mathrm{\mathbf{J}},\mathrm{\mathbf{M}}\rangle$ with known CG coefficients in both coupled and product representations, (2) divide both the couple and product sides by $C_{-}(\mathrm{\mathbf{J}},\mathrm{\mathbf{M}})$, and (3) the coefficients of the product eigenvectors are the CG coefficients associated with the coupled eigenvector $\ket{\mathrm{\mathbf{J}},\mathrm{\mathbf{M}}-1}$. To generalize this procedure for $\mathrm{\mathbf{M}}<\mathrm{\mathbf{J}}$, apply the $J_{-}$ ladder operator to Eq. (\ref{CG-Coeff-define}), and evaluating further (with some index relabeling), one can obtain the \textbf{Racah's recursion relations}:
+\begin{align}\label{Racah-recursion-equation}
+C_{-}(\mathrm{\mathbf{J}},\mathrm{\mathbf{M}})\langle j_A,m_A,j_B,m_B\, |\, \mathrm{\mathbf{J}},\mathrm{\mathbf{M}}-1 \rangle &=
+C_{-}(j_A,m_A+1)\langle j_A,m_A+1,j_B,m_B\, |\,\mathrm{\mathbf{J}},\mathrm{\mathbf{M}}\rangle\nonumber\\
+&+ C_{-}(j_B,m_B+1)\langle j_A,m_A,j_B,m_B+1\, |\,{\mathrm{\mathbf{J}},\mathrm{\mathbf{M}}}\rangle
+\end{align}
+
+This procedure, however, seems to require us to know all the CG coefficients for the previous eigenvectors with higher $\mathrm{\mathbf{M}}$-eigenvalues, $\mathrm{\mathbf{M}} = \mathrm{\mathbf{J}},\mathrm{\mathbf{J}}-1,\mathrm{\mathbf{J}}-2,...,\mathrm{\mathbf{J}}-(n-1)$ before we can obtain the CG coefficient for $\ket{\mathrm{\mathbf{J}},\mathrm{\mathbf{J}}-n}$. Given an application of Racah's recursion relations, is there a way to make the CG coefficient calculation more direct, a closed-form expression? Actually, there is for the maximal-$\mathrm{\mathbf{J}}$ case, and in order to find it, there's an interesting pattern that emerges if we keep on applying the $J_-$ operator to Eq.(\ref{max_j_and_m}) - \textbf{Pascal's triangle}. We'll shorthand the operators as follows for brevity: $A_-\otimes \mathbb{1} := A_-$ and $\mathbb{1}\otimes B_- := B_-$. I'll also introduce a following notation for the unknown expansion coefficients. For a given $\mathrm{\mathbf{M}}$-lowering count of $n$ of $|\mathrm{\mathbf{J}},\mathrm{\mathbf{M}}\rangle$ where $\mathrm{\mathbf{M}} = J_{\max}-n = j_A+j_B-n$ and a $\mathrm{\mathbf{J}}$-lowering count of $k$ where $\mathrm{\mathbf{J}}= J_{\max}-k = j_A+j_B-k$, the coefficients of the coupled terms is labelled by two indices, $C_{n}^{k}$. For the coefficients of the product terms, there are two lowerings: of the vector $|j_A,m_A\rangle$, where $m_A = j_A-n_A$ and $|j_B,m_B\rangle$, where $m_B=j_A-n_B$, and thus it is denoted by three indices, $C_{n_A,n_B}^k$. Of course, as a consequence of the consistency conditions from Eqs. (\ref{M-consistency-1}) and (\ref{M-consistency-2}), $n=n_A+n_B$.
+\begin{center}
+    \makebox[\textwidth][c]{
+    \begin{tikzpicture}[
+        every node/.style = {align=center, font=\scriptsize, inner sep=2pt},
+        arrow/.style = {thick, -{Stealth[scale=1]}}
+    ]
+
+    % --- Grid Spacing Controls ---
+    \def\dx{1.5} % Adjusted slightly for 5-node width
+    \def\dy{1.6} 
+
+    % --- Level 0 (M = J) ---
+    \node (root) at (0, 0) {$C_{0,0}^{0} \ket{j_A, j_A}$ \\ $\otimes$ \\ $\ket{j_B, j_B}$};
+
+    % --- Level 1 (M = J - 1) ---
+    \node (L1L) at (-\dx, -\dy) {$C_{1,0}^{0} \ket{j_A, j_A-1}$ \\ $\otimes$ \\ $\ket{j_B, j_B}$};
+    \node (L1R) at (\dx, -\dy)  {$C_{0,1}^{0} \ket{j_A, j_A}$ \\ $\otimes$ \\ $\ket{j_B, j_B-1}$};
+
+    % --- Level 2 (M = J - 2) ---
+    \node (L2L) at (-2*\dx, -2*\dy) {$C_{2,0}^{0} \ket{j_A, j_A-2}$ \\ $\otimes$ \\ $\ket{j_B, j_B}$};
+    \node (L2M) at (0, -2*\dy)      {$C_{1,1}^{0} \ket{j_A, j_A-1}$ \\ $\otimes$ \\ $\ket{j_B, j_B-1}$};
+    \node (L2R) at (2*\dx, -2*\dy)  {$C_{0,2}^{0} \ket{j_A, j_A}$ \\ $\otimes$ \\ $\ket{j_B, j_B-2}$};
+
+    % --- Level 3 (M = J - 3) ---
+    \node (L3L)  at (-3*\dx, -3*\dy) {$C_{3,0}^{0} \ket{j_A, j_A-3}$ \\ $\otimes$ \\ $\ket{j_B, j_B}$};
+    \node (L3ML) at (-\dx, -3*\dy)   {$C_{2,1}^{0} \ket{j_A, j_A-2}$ \\ $\otimes$ \\ $\ket{j_B, j_B-1}$};
+    \node (L3MR) at (\dx, -3*\dy)    {$C_{1,2}^{0} \ket{j_A, j_A-1}$ \\ $\otimes$ \\ $\ket{j_B, j_B-2}$};
+    \node (L3R)  at (3*\dx, -3*\dy)  {$C_{0,3}^{0} \ket{j_A, j_A}$ \\ $\otimes$ \\ $\ket{j_B, j_B-3}$};
+
+    % --- Level 4 (M = J - 4) ---
+    \node (L4L)   at (-4*\dx, -4*\dy) {$C_{4,0}^{0} \ket{j_A, j_A-4}$ \\ $\otimes$ \\ $\ket{j_B, j_B}$};
+    \node (L4ML)  at (-2*\dx, -4*\dy) {$C_{3,1}^{0} \ket{j_A, j_A-3}$ \\ $\otimes$ \\ $\ket{j_B, j_B-1}$};
+    \node (L4M)   at (0, -4*\dy)      {$C_{2,2}^{0} \ket{j_A, j_A-2}$ \\ $\otimes$ \\ $\ket{j_B, j_B-2}$};
+    \node (L4MR)  at (2*\dx, -4*\dy)  {$C_{1,3}^{0} \ket{j_A, j_A-1}$ \\ $\otimes$ \\ $\ket{j_B, j_B-3}$};
+    \node (L4R)   at (4*\dx, -4*\dy)  {$C_{0,4}^{0} \ket{j_A, j_A}$ \\ $\otimes$ \\ $\ket{j_B, j_B-4}$};
+    
+    % --- Plus signs in the gaps ---
+    \path (L1L) -- (L1R) node[midway, font=\normalsize] {$+$};
+    \path (L2L) -- (L2M) node[midway, font=\normalsize] {$+$};
+    \path (L2M) -- (L2R) node[midway, font=\normalsize] {$+$};
+    \path (L3L) -- (L3ML) node[midway, font=\normalsize] {$+$};
+    \path (L3ML) -- (L3MR) node[midway, font=\normalsize] {$+$};
+    \path (L3MR) -- (L3R) node[midway, font=\normalsize] {$+$};
+    \path (L4L) -- (L4ML) node[midway, font=\normalsize] {$+$};
+    \path (L4ML) -- (L4M) node[midway, font=\normalsize] {$+$};
+    \path (L4M) -- (L4MR) node[midway, font=\normalsize] {$+$};
+    \path (L4MR) -- (L4R) node[midway, font=\normalsize] {$+$};
+
+    % --- Arrows connecting the centers ---
+    \draw[arrow] (root) -- (L1L) node[midway, left, xshift=-2pt] {$A_-$};
+    \draw[arrow] (root) -- (L1R) node[midway, right, xshift=2pt] {$B_-$};
+    
+    \draw[arrow] (L1L) -- (L2L) node[midway, left, xshift=-2pt] {$A_-$};
+    \draw[arrow] (L1L) -- (L2M) node[midway, right, xshift=2pt] {$B_-$};
+    \draw[arrow] (L1R) -- (L2M) node[midway, left, xshift=-2pt] {$A_-$};
+    \draw[arrow] (L1R) -- (L2R) node[midway, right, xshift=2pt] {$B_-$};
+
+    \draw[arrow] (L2L) -- (L3L) node[midway, left, xshift=-2pt] {$A_-$};
+    \draw[arrow] (L2L) -- (L3ML) node[midway, right, xshift=2pt] {$B_-$};
+    \draw[arrow] (L2M) -- (L3ML) node[midway, left, xshift=-2pt] {$A_-$};
+    \draw[arrow] (L2M) -- (L3MR) node[midway, right, xshift=2pt] {$B_-$};
+    \draw[arrow] (L2R) -- (L3MR) node[midway, left, xshift=-2pt] {$A_-$};
+    \draw[arrow] (L2R) -- (L3R) node[midway, right, xshift=2pt] {$B_-$};
+
+    \draw[arrow] (L3L) -- (L4L) node[midway, left, xshift=-2pt] {$A_-$};
+    \draw[arrow] (L3L) -- (L4ML) node[midway, right, xshift=2pt] {$B_-$};
+    \draw[arrow] (L3ML) -- (L4ML) node[midway, left, xshift=-2pt] {$A_-$};
+    \draw[arrow] (L3ML) -- (L4M) node[midway, right, xshift=2pt] {$B_-$};
+    \draw[arrow] (L3MR) -- (L4M) node[midway, left, xshift=-2pt] {$A_-$};
+    \draw[arrow] (L3MR) -- (L4MR) node[midway, right, xshift=2pt] {$B_-$};
+    \draw[arrow] (L3R) -- (L4MR) node[midway, left, xshift=-2pt] {$A_-$};
+    \draw[arrow] (L3R) -- (L4R) node[midway, right, xshift=2pt] {$B_-$};
+
+    % --- Row Labels on the left margin ---
+    \node[left=0.1cm of root, anchor=east] (lm0) {$C_0^{0} \ket{J_{max},J_{max}} =$};
+    \node[left=0.1cm of L1L, anchor=east]  (lm1) {$C_1^{0} \ket{J_{max},J_{max}-1} = $};
+    \node[left=0.1cm of L2L, anchor=east]  (lm2) {$C_2^{0} \ket{J_{max},J_{max}-2} = $};
+    \node[left=0.1cm of L3L, anchor=east]  (lm3) {$C_3^{0} \ket{J_{max},J_{max}-3} = $};
+    \node[left=0.1cm of L4L, anchor=east]  (lm4) {$C_4^{0} \ket{J_{max},J_{max}-4} = $};
+    
+    % --- Arrows connecting the left margin elements ---
+    \draw[arrow] (lm0) -- (lm1) node[midway, left] {$J_-$};
+    \draw[arrow] (lm1) -- (lm2) node[midway, left] {$J_-$};
+    \draw[arrow] (lm2) -- (lm3) node[midway, left] {$J_-$};
+    \draw[arrow] (lm3) -- (lm4) node[midway, left] {$J_-$};
+	
+    \end{tikzpicture}
+    }
+    \captionof{figure}{First 5 levels of Pascal's triangle from $\mathrm{\mathbf{M}}$-lowering via 5 iterative applications of the $J_-$ operator to the $|J_{\max},J_{\max}\rangle$ eigenvector.}
+    \label{Pascal-triangle}
+\end{center}
+
+From this, the Clebsch-Gordan coefficients can be re-defined more compactly in terms of $C^k_n$ and $C^k_{n_A,n_B}$, which I'd refer to from now on as the \textit{binomial notation}:
+\begin{equation}\label{binomial-notation}
+\langle j_A,j_A-n_A,j_B,j_B-n_B\,|\,J_{\max}-k,J_{\max}-n\rangle :=
+\frac{C^k_{n_A,n_B}}{C^k_n}
+\end{equation}
+
+Knowing all the background, it's a relatively a straightforward case to obtain a closed form expression of the $C_n^k$'s, given that $C^k_k = 1$, since it reduces to a simple multiplication of the $C_-$ factors:
+\begin{theorem}\label{coupled-eigenvectors-formula}
+The coefficients of the coupled eigenvectors, $C_n^k$, for $n>1$, where $n \geq k$ to satisfy consistency conditions, is given by:
+\begin{equation*}
+C_n^k = \prod_{r=k}^{r=n-1}C_-(J_{\max}-k,J_{\max}-r)
+\end{equation*}
+Recall the \textbf{empty product} convention, where $\prod_{i=0}^{i=-1}P_i = 1$.
+\end{theorem}
+\begin{proof}
+We could do the standard proof by induction. First, the base case, where $n-k = 1$ in $(J_-)^{n-k}$, so we apply the $J_-$ operator once to the coupled eigenvector $|J_{\max}-k,J_{\max}-k\rangle$:
+\begin{align*}
+(J_-)\ket{J_{\max}-k,J_{\max}-k} &= C_-(J_{\max},J_{\max})\ket{J_{\max}-k,J_{\max}-(k+1)}\\ &= C^k_{k+1}\ket{J_{\max}-k,J_{\max}-(k+1)}
+\end{align*}
+Now, the inductive hypothesis. Applying the $J_-$ operator $n-k$ times:
+\begin{align}\label{inductive-hypothesis-1}
+(J_-)^{(n-k)}\ket{J_{\max}-k,J_{\max}-k} &= \prod_{r=k}^{r=n-1}C_-(J_{\max}-k,J_{\max}-r)\ket{J_{\max}-k,J_{\max}-n}\nonumber \\
+&=C^k_n\ket{J_{\max}-k,J_{\max}-n}
+\end{align}
+Now the inductive step, where we apply the $J_-$ operator $(n+1)-k$ times:
+\begin{align}\label{inductive-step-1}
+(J_-)^{(n+1-k)}\ket{J_{\max}-k,J_{\max}-k} &= \prod_{r=k}^{r=n}C_-(J_{\max}-k,J_{\max}-r)\ket{J_{\max}-k,J_{\max}-(n+1)}\nonumber \\
+&= C^k_{n+1}\ket{J_{\max}-k,J_{\max}-(n+1)}
+\end{align}
+Now, evaluating the LHS of Eq.(\ref{inductive-step-1}) by using the relation from Eq.(\ref{inductive-hypothesis-1}):
+\begin{align*}
+&(J_-)(J_-)^{(n-k)}\ket{J_{\max}-k,J_{\max}-k} = 
+(J_-)\prod_{r=k}^{r=n-1}C_-(J_{\max}-k,J_{\max}-r)\ket{J_{\max}-k,J_{\max}-n}\\
+&= C_-(J_{\max}-k,J_{\max}-n)\prod_{r=k}^{r=n-1}C_-(J_{\max}-k,J_{\max}-r)\ket{J_{\max}-k,J_{\max}-(n+1)}\\
+&=  \prod_{r=k}^{r=n}C_-(J_{\max}-k,J_{\max}-r)\ket{J_{\max}-k,J_{\max}-(n+1)}\\
+&= C^k_{n+1}\ket{J_{\max}-k,J_{\max}-(n+1)}
+\end{align*}
+Which is the RHS of Eq.(\ref{inductive-step-1}). Given the base case, and the formula for $C^k_n$ implies $C^k_{n+1}$, this completes the inductive proof. Note that this proof works because $J_-$ is a linear operator. 
+\end{proof}
+
+The closed-form expression of the $C^k_{n_A,n_B}$'s seems like a messier affair, however, the appearance of Pascal's triangle in Figure \ref{Pascal-triangle} as a consequence of Racah's relations in Eq.(\ref{Racah-recursion-equation}) is a clue that the \textit{binomial coefficients} will appear in the formula somehow. As a concrete example, let's take the coefficient $C^0_{1,1}$. From the recursion relation in Eq.(\ref{Racah-recursion-equation}):
+\begin{align*}
+&C_-(J_{\max},J_{\max}-1)\langle j_A,j_A-1,j_B,m_B-1\, |\, J_{\max},J_{\max}-2\rangle =\\ &C_-(j_A,j_A)\langle j_A,j_A,j_B,j_B-1\,|\,J_{\max},J_{\max}-1\rangle + C_-(j_B,j_B)\langle j_A,j_A-1,j_B,j_B\,|\,J_{\max},J_{\max}-1\rangle
+\end{align*}
+If we change the CG expressions to binomial notation based on Eq.(\ref{binomial-notation}), or by directly evaluating the action of lowering operators on Figure \ref{Pascal-triangle}, either way we get:
+\begin{equation*}
+C_-(J_{\max},J_{\max}-1)\frac{C^0_{1,1}}{C^0_2} = C_-(j_A,j_A)\frac{C^0_{0,1}}{C^0_1} + C_-(j_B,j_B)\frac{C^0_{1,0}}{C^0_1}
+\end{equation*}
+
+However we already know the inner products on the RHS, those are the ones from Eq.(\ref{CG-Coeff-2}) and (\ref{CG-Coeff-3}), which are $C^0_{1,0}/{C^0_1}$ and $C^0_{0,1}/{C^0_1}$ respectively, and thus we get:
+\begin{equation}
+\frac{C^0_{1,1}}{C^0_2} = \frac{2C_-(j_A,j_A)C_-(j_B,j_B)C^0_{0,0}}{C_-(J_{\max},J_{\max}-1)C_-(J_{\max},J_{\max})}
+\end{equation}
+
+Notice the 2 appearing as a factor - check where that constant is in Figure \ref{Pascal-triangle}, and in Pascal's triangle there's also supposed to be a 2 there! I invite you, the reader, to \textit{fully} evaluate the nested recursion relations for other coefficients - until it's entirely in terms of the $C_-$ factors and $C^0_{0,0}$ (Also, consider factors of the form $C_-(j,j+1)$ and $C_-(j,-j)$ because they are \textit{zero} and eliminate product states that violate consistency conditions). Then, match up the numerical factor of the coefficient to its position in Figure \ref{Pascal-triangle}, and you'll see that it \textit{does} match up. This observation is generalized by the following closed-form expression:
+\begin{theorem}\label{product-eigenvectors-formula}
+The coefficients of the product eigenvectors $C^k_{n_A,n_B}$, where $n = n_A+n_B$, for the maximal-$\mathrm{\mathbf{J}}$ case of $k=0$ is given by:
+\begin{equation*}
+C^0_{n_A,n_B} = \binom{n}{n_A} \prod_{p=0}^{p=n_A-1}C_-(j_A,j_A-p) \prod_{q=0}^{q=n_B-1}C_-(j_B,j_B-q)
+\end{equation*}
+Recall the \textbf{empty product} convention, where $\prod_{i=0}^{i=-1}P_i = 1$.
+\end{theorem}
+\begin{proof}
+In order to obtain $C^0_{n_A,n_B}$, the coefficient of the product eigenvector $\ket{j_A,j_A-n_A}\otimes\ket{j_B,j_B-n_B}$ from the the eigenvector $\ket{j_A,j_A}\otimes\ket{j_B,j_B}$ with an already known coefficient of $C^0_{0,0}=1$, one applies the $A_-$ operator $n_A$ times and the $B_-$ operator $n_B$ times. Their action separately is given by:
+\begin{align}
+\label{n_A-lowering}
+(A_-)^{n_A}\ket{j_A,j_A}\otimes\ket{j_B,j_B} &= \prod_{p=0}^{p=n_A-1}C_-(j_A,j_A-p)\ket{j_A,j_A-n_A}\otimes\ket{j_B,j_B}\\
+\label{n_B-lowering}
+(B_-)^{n_B}\ket{j_A,j_A}\otimes\ket{j_B,j_B} &= \prod_{q=0}^{q=n_B-1}C_-(j_B,j_B-q)\ket{j_A,j_A}\otimes\ket{j_B,j_B-n_B}
+\end{align}
+One could prove Eq.(\ref{n_A-lowering}) and (\ref{n_B-lowering}) by an inductive argument similar to the proof of Theorem \ref{coupled-eigenvectors-formula}, with a base case of $l=1$ in $(A_-)^l$ or $(B_-)^l$, inductive hypothesis where $l=n_A$ or $l=n_B$, and inductive step where $l=n_A+1$ or $l=n_B+1$. Now, because the $A_-$ and $B_-$ lowering operators act independently and commute (consequence of Theorem \ref{lifted_commute}), their combined action, in whatever order, is just the product of the coefficients in Eq.(\ref{n_A-lowering}) and (\ref{n_B-lowering}):
+\begin{align}
+&(A_-)^{n_A}(B_-)^{n_B}\ket{j_A,j_A}\otimes\ket{j_B,j_B} =\\ &\prod_{p=0}^{p=n_A-1}C_-(j_A,j_A-p)\prod_{q=0}^{q=n_B-1}C_-(j_B,j_B-q)\ket{j_A,j_A-n_B}\otimes\ket{j_B,j_B-n_B}\nonumber
+\end{align}
+From Figure \ref{Pascal-triangle}, it is clear, however that there could be multiple ways to arrive at the eigenvector $\ket{j_A,j_A-n_B}\otimes\ket{j_B,j_B-n_B}$ from the initial eigenvector 
+$\ket{j_A,j_A}\otimes\ket{j_B,j_B}$. To know the \textit{multiplicity} - how many ways there are, we could think of the combined action of $A_-$ and $B_-$ lowering operators as a \textit{sequence} of $n_A$-number of $A_-$'s and $n_B$ number of $B_-$'s, and so the number of \textit{unique permutations} of this sequence of $A_-$'s and $B_-$'s is:
+\begin{equation}
+\frac{(n_A+n_B)!}{(n_A)!(n_B)!} = \frac{n!}{(n_A)!(n-n_A)!} = \binom{n}{n_A} = \frac{n!}{(n-n_B)!(n_B)!} = \binom{n}{n_B}
+\end{equation}
+Which is just the binomial coefficient. Alternatively, note that the $J_- := A_- + B_-$, and so $n$ applications of the $J_-$ operator to the product eigenvectors is just a binomial expansion:\begin{align}
+(A_- + B_-)^n &= \binom{n}{0}(A_-)^n(B_-)^0 + \binom{n}{1}(A_-)^{n-1}(B_-)^1 + \binom{n}{2}(A_-)^{n-2}(B_-)^2 +\nonumber\\
+&...+ \binom{n}{n_B}(A_-)^{n-n_B}(B_-)^{n_B} +...+ \binom{n}{n}(A_-)^0(B_-)^n
+\end{align} 
+\end{proof}
+
+\begin{corollary}\label{CG-max-J-formula}
+The Clebsch-Gordan coefficients (in binomial notation) for the maximal-\textbf{\textup{J}} case ($k=0$) is given by this closed-form expression:
+\begin{equation}
+\frac{C^0_{n_A,n_B}}{C^0_n} = \frac{\binom{n}{n_A} \prod_{p=0}^{p=n_A-1}C_-(j_A,j_A-p) \prod_{q=0}^{q=n_B-1}C_-(j_B,j_B-q)}{\prod_{r=0}^{r=n-1}C_-(J_{\max},J_{\max}-r)}
+\end{equation}
+\end{corollary}
+
+Note that CG coefficients obtained this way are \textit{guaranteed} to be normalized (sum of squares of the coefficients equals one). In general the following expansion applies:
+\begin{align}
+C^k_n \ket{J_{\max}-k,J_{\max}-n} = \sum_{q=0}^{q=n}C^k_{n-q,q} \ket{j_A,j_A-(n-q),j_B,j_B-q}
+\end{align}
+If we take the norm of both sides of the equation, because both coupled and product spin eigenvectors form an orthonormal basis, we get:
+\begin{align}
+\label{normalization-1}
+|C^k_n|^2 &= \sum_{q=0}^{q=n}|C^k_{n-q,q}|^2\\
+\label{normalization-2}
+1 &= \sum_{q=0}^{q=n}\bigg|\frac{C^k_{n-q,q}}{C^k_n}\bigg|^2
+\end{align}
+An arbitrary phase factor $e^{i\theta}$ could be introduced to the $\frac{C^k_{n-q,q}}{C^k_n}$ terms and not affect normalization, and so recall the \textit{Condon-Shortley phase convention} where we force $\theta=0$, and so the $\frac{C^k_{n-q,q}}{C^k_n}$ terms are enforced to be real.
+
+As an example of how to use the Corollary \ref{CG-max-J-formula} to obtain CG coefficients, let's have a worked out calculation for the case of $j_A=2,\; j_B=\tfrac12,\; J_{\max}=\tfrac52,\; n=3\ (M=-\tfrac12)$. For the product states, there are only two possible eigenvectors: $|2,-1\rangle\otimes\big|\tfrac12,\tfrac12\big\rangle$ and $|2,0\rangle\otimes\big|\tfrac12,-\tfrac12\big\rangle$, since the other two ones ($|2,1\rangle\otimes\big|\tfrac12,-\tfrac32\big\rangle$ and $|2,2\rangle\otimes\big|\tfrac12,-\tfrac52\big\rangle$) violate the consistency conditions, and if you apply Corollary \ref{CG-max-J-formula} to the CG coefficients associated with those eigenvectors, you get a $C_-$ factor of $C_-(\frac12,-\frac12) = 0$ - their CGs necessarily vanish. Therefore we only need to check for two cases:
+\begin{enumerate}
+\item Case $(n_A,n_B)=(3,0)\Rightarrow(m_A,m_B)=(-1,\tfrac12)$:
+\[
+C^0_{3,0}=\binom{3}{3}\prod_{r=0}^{2}C_-(2,2-r)
+=1\cdot\big(C_-(2,2)C_-(2,1)C_-(2,0)\big)=1\cdot(2\cdot\sqrt6\cdot\sqrt6)=12.
+\]
+\item Case $(n_A,n_B)=(2,1)\Rightarrow(m_A,m_B)=(0,-\tfrac12)$:
+
+\[
+C^0_{2,1}=\binom{3}{2}\big(C_-(2,2)C_-(2,1)\big)C_-(\tfrac12,\tfrac12)
+=3\cdot(2\sqrt6)\cdot 1=6\sqrt6.
+\]
+\end{enumerate}
+Total ladder scalar, $C^0_3$:
+\[
+C^0_3=\prod_{r=0}^{2}C_-\big(\tfrac52,\tfrac52-r\big)
+=\sqrt5\cdot\sqrt8\cdot 3=6\sqrt{10}.
+\]
+Checking that normalization is satisfied:
+\[
+12^2+(6\sqrt6)^2=144+216=360=(6\sqrt{10})^2.
+\]
+Applying Eq.(\ref{binomial-notation}), we get the CGs for the coupled eigenvector $|\tfrac52,-\tfrac12\rangle$:
+\begin{align*}
+\big|\tfrac{5}{2},-\tfrac{1}{2}\big\rangle
+&=\frac{C^0_{3,0}}{C^0_3}\,|2,-1\rangle\otimes\big|\tfrac12,\tfrac12\big\rangle
++\frac{C^0_{2,1}}{C^0_3}\,|2,0\rangle\otimes\big|\tfrac12,-\tfrac12\big\rangle\\
+&=\sqrt{\tfrac{2}{5}}\,|2,-1\rangle\otimes\big|\tfrac12,\tfrac12\big\rangle
++\sqrt{\tfrac{3}{5}}\,|2,0\rangle\otimes\big|\tfrac12,-\tfrac12\big\rangle
+\end{align*}
+
+\subsection{Case 2: Non-maximal $\mathrm{\mathbf{J}}$ and $\mathrm{\mathbf{M}}$}
+Remember from Theorem \ref{Clebsch-Gordan-decomposition} or the Clebsch-Gordan decomposition that the composition of a spin-$j_A$ and spin-$j_B$ system doesn't merely result in a single spin-$j_A+j_B$ but also, along with it, a family of other incrementally lower spin systems - from $j_A+j_B-1$ to $|j_A-j_B|$. To obtain the CG coefficients for non-maximal \textbf{J}, the fact that the product eigenvectors form an orthonormal basis would be used pretty heavily (recall Theorem \ref{tensor_ON_basis}). An important remark is that the coupled eigenvectors $\ket{J_{\max}-k,J_{\max}-n}$ and it's higher-\textbf{J} counterpart, $\ket{J_{\max}-(k-1),J_{\max}-n}$ can both be expanded in terms of the \textit{same product eigenvectors}:
+\begin{align}
+C^k_n \ket{J_{\max}-k,J_{\max}-n} &= \sum_{q=0}^{q=n}C^k_{n-q,q} \ket{j_A,j_A-(n-q),j_B,j_B-q}\\
+C^{k-1}_n \ket{J_{\max}-(k-1),J_{\max}-n} &= \sum_{q=0}^{q=n}C^{k-1}_{n-q,q} \ket{j_A,j_A-(n-q),j_B,j_B-q}
+\end{align}
+Taking the inner product of the coupled eigenvectors in the LHS from each equation we get zero, because the two eigenvectors are orthonormal. From the RHS, in the inner product of the product eigenvectors, the dissimilar terms vanish to zero while the inner product of the same terms is just 1 because of orthonormality, and thus we get the relationship:
+\begin{equation}\label{orthogonality-constraint}
+\langle J_{\max}-(k-1),J_{\max}-n |\, J_{\max}-k,J_{\max}-n \rangle = 0 = \sum_{q=0}^{q=n}C^{k-1}_{n-q,q}C^k_{n-q,q}
+\end{equation}
+One can do a similar procedure to eigenvectors $\ket{J_{\max}-(k-2),J_{\max}-n}$, $\ket{J_{\max}-(k-3),J_{\max}-n}$,...,$\ket{J_{\max}-1,J_{\max}-n}$,$\ket{J_{\max},J_{\max}-n}$, where you take each of their inner products with $\ket{J_{\max}-k,J_{\max}-n}$, and thus in total you obtain $k$ number of linear equations like in Eq.(\ref{orthogonality-constraint}). In matrix notation:
+\begin{align}
+\begin{bmatrix}
+C^0_{n,0} & C^0_{n-1,1} & \ldots & C^0_{n-n_B,n_B} & \ldots & C^0_{0,n} \\
+C^1_{n,0} & C^1_{n-1,1} & \ldots & C^1_{n-n_B,n_B} & \ldots & C^1_{0,n} \\
+C^2_{n,0} & C^2_{n-1,1} & \ldots & C^2_{n-n_B,n_B} & \ldots & C^2_{0,n} \\
+\vdots & \vdots & \ddots & \vdots & \ddots & \vdots \\
+C^{k-1}_{n,0} & C^{k-1}_{n-1,1} & \ldots & C^{k-1}_{n-n_B,n_B} & \ldots & C^{k-1}_{0,n}
+\end{bmatrix}
+\begin{bmatrix}
+C^k_{n,0} \\ C^k_{n-1,1} \\ \vdots \\ C^k_{n-n_B,n_B} \\ \vdots \\ C^k_{0,n}
+\end{bmatrix}
+=
+\begin{bmatrix}
+0 \\ 0 \\ \vdots \\ 0 \\ \vdots \\ 0
+\end{bmatrix}
+\end{align}
+
+This is a standard numerical linear algebra problem of finding the \textit{null space} of a matrix. The question remains, however, whether the null space of an array of this form is directly solvable, and the answer is \textit{unfortunately no}. Given our initial eigenvector of maximum \textbf{J} and \textbf{M}, only the first row of the array can be directly obtained, given what is presented so far. However, there is an indirect method to make this case solvable. Starting with $C^0_{0,0}$, we can get $C^0_{1,0}/{C^0_0}$ and $C^0_{0,1}/{C^0_0}$ via the Corollary \ref{CG-max-J-formula}. From Eq.(\ref{orthogonality-constraint}) the null space equation is as follows:
+\begin{align}\label{initial-null-space}
+\begin{bmatrix}
+C^0_{1,0} & C^0_{0,1}
+\end{bmatrix}
+\begin{bmatrix}
+C^1_{1,0} \\ C^1_{0,1}
+\end{bmatrix}
+=
+\begin{bmatrix}
+0
+\end{bmatrix}
+\end{align}
+The solution to this is in terms of $C^1_{1,0}$ is $n\begin{bmatrix}
+C^1_{1,0} & -\frac{C^0_{1,0}}{C^0_{0,1}}C^1_{1,0}
+\end{bmatrix}^{T}$, where $n$ is any scalar multiple. Because $n$ can be any real number (not complex because of the Condon-Shorley phase), this solution isn't still fully determined unless we include two additional facts: (1) from the Condon-Shortley convention, the product eigenvector with the highest $m_A$ value must be positive - so $C^1_{1,0}$ must be negative and (2) the normalization constraint from Eq.(\ref{normalization-1}) and (\ref{normalization-2}) - so $|C^1_0|^2 = |C^1_{1,0}|^2 + |C^1_{0,1}|^2$. Enforcing these two extra conditions guarantee the \textit{uniqueness} of our null space solution. Once we know $C^1_{1,0}$ and $C^1_{0,1}$, we can now apply the ladder operators to obtain $C^1_{2,0}$, $C^1_{1,1}$ and $C^1_{0,2}$ (from the spin-$j_A+j_B-1$ system) as well as $C^0_{2,0}$, $C^0_{1,1}$ and $C^0_{0,2}$ (from our maximal-\textbf{J} system), set up the null space equation, and so on:
+\begin{align}
+\begin{bmatrix}
+C^0_{1,0} & C^0_{0,1}
+\end{bmatrix} \rightarrow
+\begin{bmatrix}
+C^0_{2,0} & C^0_{1,1} & C^0_{0,2} \\
+C^1_{2,0} & C^1_{1,1} & C^1_{0,2}
+\end{bmatrix} \rightarrow
+\begin{bmatrix}
+C^0_{3,0} & C^0_{2,1} & C^0_{1,2} & C^0_{0,3} \\
+C^1_{3,0} & C^1_{2,1} & C^1_{1,2} & C^1_{0,3} \\
+C^2_{3,0} & C^2_{2,1} & C^2_{1,2} & C^2_{0,3}
+\end{bmatrix} \rightarrow \ldots
+\end{align}
+Each matrix has a dimension of the form $(d,d+1)$, and so the null space has a dimension of $(1,d+1)$. Note that the null space solution of a $(d,d+1)$ array is fully determined because the one remaining degree of freedom is taken up by the normalization constraint. This is just a sketch of an idea, but how would one actually implement it? More still needs to said about (1) the general scheme for \textbf{M}-lowering in the non-maximal \textbf{J} case, as well as (2) the strategy for obtaining \textit{any} non-maximal \textbf{J} and non-maximal \textbf{M} CG coefficients. For this, we'll start with (2). To make the strategy much clearer, I'll create a table of the \textit{coupled} eigenvectors, where the columns are the \textbf{J} values and the rows are the \textbf{M} values. Whenever $|\mathbf{J}| < |\mathbf{M}|$, which violates the consistency conditions, the coupled eigenvector is written as 0, indicating that its CG coefficients necessarily vanish. This should never ever be confused with the table of CG coefficients you might see in textbooks or references! One more remark: the coupled eigenvectors whose \textbf{M} eigenvalue is the highest possible for a given spin-\textbf{J} system where \textbf{M} = \textbf{J} (or $n=k$) is typically called the "\textit{highest weight}" eigenvector elsewhere in the literature, or, as it appears in the table below, will also be referred to as the \textit{diagonal} eigenvectors.
+
+\begin{table}[htbp]
+  \centering
+  \captionof{table}{Coupled eigenvectors table for generic $J_{\max}$ and $M$.}
+  \label{coupled-eigenvectors-generic}
+  \begin{tikzpicture}[>=Stealth,every node/.style={font=\footnotesize}]
+    \matrix (m) [
+        matrix of math nodes,
+        % 1. Tightening row/column spacing
+        row sep=0.1cm,
+        column sep=0.01cm,
+        nodes={anchor=center, inner sep=2pt},
+        % 2. Aligning the first column (M labels) to the right
+        column 1/.style={nodes={anchor=center}}
+    ] {
+        % Header Row
+        \ket{\mathbf{J},\mathbf{M}} & \mathbf{J} = J_{\max} & J_{\max}-1 & J_{\max}-2 & J_{\max}-3 & \ldots \\
+        \mathbf{M}= J_{\max}  & \ket{J_{\max}, J_{\max}} & 0 & 0 & 0 \\
+        J_{\max}-1  & \ket{J_{\max}, J_{\max}-1} & \ket{J_{\max}-1, J_{\max}-1} & 0 & 0 \\
+        J_{\max}-2  & \ket{J_{\max}, J_{\max}-2} & \ket{J_{\max}-1, J_{\max}-2} & \ket{J_{\max}-2, J_{\max}-2} & 0 \\
+        J_{\max}-3  & \ket{J_{\max}, J_{\max}-3} & \ket{J_{\max}-1, J_{\max}-3} & \ket{J_{\max}-2, J_{\max}-3} & \ket{J_{\max}-3, J_{\max}-3} \\
+        \vdots & \vdots & \vdots & \vdots & \vdots \\
+        -J_{\max}+3  & \ket{J_{\max}, -J_{\max}+3} & \ket{J_{\max}-1, -J_{\max}+3} & \ket{J_{\max}-2, -J_{\max}+3} & \ket{J_{\max}-3, -J_{\max}+3} \\
+        -J_{\max}+2 & \ket{J_{\max}, -J_{\max}+2} & \ket{J_{\max}-1, -J_{\max}+2} & \ket{J_{\max}-2, -J_{\max}+2} & 0 \\
+        -J_{\max}+1 & \ket{J_{\max}, -J_{\max}+1}& \ket{J_{\max}-1, -J_{\max}+1} & 0 & 0 \\
+        -J_{\max} & \ket{J_{\max}, -J_{\max}} & 0 & 0 & 0 \\
+    };
+
+    % 4. The Tight Horizontal Line
+    \draw ([yshift=-2pt]m-1-1.south west) -- ([yshift=-2pt]m-1-5.south east);
+\end{tikzpicture}
+\end{table}
+
+With the table presented, the method for \textbf{J}-lowering can now be explained more precisely:
+\begin{theorem}\label{J-lowering-algorithm}
+(Algorithm for \textbf{J}-lowering). To find the CG coefficient, in binomial notation, $C^k_{n_A,n_B}/{C^k_n}$ for $1<k \leq |2\min(j_A,j_B)|$:
+\begin{enumerate}
+	\item Apply the lowering operator once to the 1st known diagonal eigenvector to get its $(1,2)$-array of (un-normalized) coefficients: $(J_-)^1\ket{J_{\max},J_{\max}} = \ket{J_{\max},J_{\max}-1} \Rightarrow [C^0_{1,0} \quad C^0_{0,1}]$.
+	\item Obtain the coefficients of the 2nd diagonal eigenvector $\ket{J_{\max}-1,J_{\max}-1}$ via solving the null space of the same $(1,2)$ array based on the condition $\langle J_{\max},J_{\max}-1\, |\, J_{\max}-1,J_{\max}-1 \rangle = 0$ (recall Eq. \ref{initial-null-space}). 
+	\item Apply the ff. actions to highest weight/diagonal eigenvectors with known product coefficients to get a $(2,3)$-array of coefficients of the ff. lowered eigenvectors: 
+\begin{align*}
+(J_-)^2\ket{J_{\max},J_{\max}} &= \ket{J_{\max},J_{\max}-2}\\
+(J_-)^1\ket{J_{\max}-1,J_{\max}-1} &= \ket{J_{\max}-1,J_{\max}-2}\\
+&\Downarrow\\
+&\makebox[0pt][c]{\(\displaystyle
+  \begin{bmatrix}
+    C^0_{2,0} & C^0_{1,1} & C^0_{0,2} \\
+    C^1_{2,0} & C^1_{1,1} & C^1_{0,2}
+  \end{bmatrix}\)}
+\end{align*}
+	\item Obtain the coefficients of the 3rd diagonal eigenvector $\ket{J_{\max}-2,J_{\max}-2}$ via solving the null space of a $(2,3)$ array derived from the orthogonality of 2 inner products: 
+\begin{align*}
+\langle J_{\max},J_{\max}-2\, |\, J_{\max}-2,J_{\max}-2 \rangle &= 0 \\
+\langle J_{\max}-1,J_{\max}-2\, |\, J_{\max}-2,J_{\max}-2 \rangle &= 0 \\
+&\Downarrow \\
+\begin{bmatrix}
+C^0_{2,0} & C^0_{1,1} & C^0_{0,2} \\
+C^1_{2,0} & C^1_{1,1} & C^1_{0,2}
+\end{bmatrix}
+\begin{bmatrix}
+C^2_{2,0} \\ C^2_{1,1} \\ C^2_{0,2}
+\end{bmatrix}
+&=
+\begin{bmatrix}
+0 \\ 0 \\ 0
+\end{bmatrix}
+\end{align*}
+	\item Apply the following actions to $i$ highest weight/diagonal eigenvectors with the known product coefficients to get $(i,i+1)$-array of the ff. lowered eigenvectors: 
+\begin{align*}
+(J_-)^i\ket{J_{\max},J_{\max}} &= \ket{J_{\max},J_{\max}-i}\\
+(J_-)^{(i-1)}\ket{J_{\max}-1,J_{\max}-1} &= \ket{J_{\max}-1,J_{\max}-i}\\
+&\vdots \\
+(J_-)^{2}\ket{J_{\max}-(i-2),J_{\max}-(i-2)} &= \ket{J_{\max}-(i-2),J_{\max}-i}\\
+(J_-)^{1}\ket{J_{\max}-(i-1),J_{\max}-(i-1)} &= \ket{J_{\max}-(i-1),J_{\max}-i} \\
+&\Downarrow \\
+&\makebox[0pt][c]{\(\displaystyle
+  \begin{bmatrix}
+    C^0_{i,0} & C^0_{i-1,1} & \ldots & C^0_{1,i-1} & C^0_{0,i} \\
+    C^1_{i,0} & C^1_{i-1,1} & \ldots & C^1_{1,i-1} & C^1_{0,i} \\
+    \vdots & \vdots & \ddots & \vdots & \vdots \\
+    C^{i-2}_{i,0} & C^{i-2}_{i-1,1} & \ldots & C^{i-2}_{1,i-1} & C^{i-2}_{0,i} \\
+    C^{i-1}_{i,0} & C^{i-1}_{i-1,1} & \ldots & C^{i-1}_{1,i-1} & C^{i-1}_{0,i}
+  \end{bmatrix}\)}
+\end{align*}
+	\item Obtain the CG coefficients the $(i+1)$-th diagonal eigenvector $\ket{J_{\max}-i,J_{\max}-i}$ via solving the null space of a $(i,i+1)$ array derived from the orthogonality of $i$ inner products: 
+\begin{align*}
+\langle J_{\max},J_{\max}-i\, |\, J_{\max}-i,J_{\max}-i \rangle &= 0 \\
+\langle J_{\max}-1,J_{\max}-i\, |\, J_{\max}-i,J_{\max}-i \rangle &= 0 \\
+&\vdots \\
+\langle J_{\max}-(i-2),J_{\max}-i\, |\, J_{\max}-i,J_{\max}-i \rangle &= 0\\
+\langle J_{\max}-(i-1),J_{\max}-i\, |\, J_{\max}-i,J_{\max}-i \rangle &= 0\\
+&\Downarrow\\
+\begin{bmatrix}
+    C^0_{i,0} & C^0_{i-1,1} & \ldots & C^0_{1,i-1} & C^0_{0,i} \\
+    C^1_{i,0} & C^1_{i-1,1} & \ldots & C^1_{1,i-1} & C^1_{0,i} \\
+    \vdots & \vdots & \ddots & \vdots & \vdots \\
+    C^{i-2}_{i,0} & C^{i-2}_{i-1,1} & \ldots & C^{i-2}_{1,i-1} & C^{i-2}_{0,i} \\
+    C^{i-1}_{i,0} & C^{i-1}_{i-1,1} & \ldots & C^{i-1}_{1,i-1} & C^{i-1}_{0,i}
+\end{bmatrix}
+\begin{bmatrix}
+C^i_{i,0} \\ C^i_{i-1,1} \\ \vdots \\ C^i_{1,i-1} \\ C^i_{0,i}
+\end{bmatrix}
+&= 
+\begin{bmatrix}
+0 \\ 0 \\ \vdots \\ 0 \\ 0
+\end{bmatrix}
+\end{align*}
+	\item Iterate between steps 5 and 6 (in increasing $i$) until $i=k$, when the CG coefficients for the eigenvector $\ket{J_{\max}-k,J_{\max}-k}$ has been determined. If $k=n$, this procedure ends. Otherwise (where $n>k$), apply the lowering operator $(n-k)$ times to get CG coefficients of the relevant $\ket{J_{\max}-k,J_{\max}-n}$ eigenvector.
+\end{enumerate}
+\end{theorem}
+
+Unlike for \textbf{M}-lowering in the maximal-\textbf{J} case, \textbf{J}-lowering is far more laborious. Looking at Table \ref{coupled-eigenvectors-generic}, the main idea is to get the $(i+1)$-th diagonal coupled eigenvector, $\ket{J_{\max}-i,J_{\max}-i}$ by obtaining the coefficients from eigenvectors from higher \textbf{J} systems $(J_{\max}-(i-1),J_{\max}-(i-2),...)$ that have the same \textbf{M} value, because once those are determined, the other eigenvectors in the same spin-$(J_{\max}-i)$ family can be quickly obtained via the lowering operators. Previously, however, the closed-form expression in Corollary \ref{CG-max-J-formula} are for the maximal-\textbf{J} case - so what's for the non-maximal-\textbf{J} case then? For non-maximal \textbf{J}'s, because the highest weight couple eigenvectors has more than one product eigenvector term, the Pascal's triangle  argument doesn't work as cleanly as before - it's more like Pascal's triangle whose upper rows are increasingly truncated. Unlike in the maximal \textbf{J} case, not all lowered product eigenvectors are reachable by just any product eigenvectors in the highest weight, where $(k = n_A + n_B)$. 
+
+To address this, we could actually generalize one of the techniques for the proof of Theorem \ref{product-eigenvectors-formula} - the one that involves calculating the number of unique permutations of applying $A_-$'s and $B_-$'s to a product eigenvector, and the same argument still holds even for the top-truncated Pascal's triangle. Suppose that we have the highest weight product eigenvectors of a spin-$J_{\max}-k$ system with a total \textbf{M}-lowering of $k = k_A+k_B$: $\ket{j_A,j_A-k_A}\otimes\ket{j_B,j_B-k_B}$ and with known $C^k_{k_A,k_B}$ coefficients and from that we want to know the coefficients $C^k_{l_A,l_B}$ of the lower weight product eigenvectors with total lowering of $l=l_A+l_B$: $\ket{j_A,j_A-l_A}\otimes\ket{j_B,j_B-l_B}$. This means that the lowering operator $J_- = A_- + B_-$ will be applied $l-k$ times. To calculate the coefficients $C^k_{l_A,l_B}$, it will be important to take into account \textit{all} of the possible contributions of all the highest weight product eigenvectors:
+\begin{align}
+&C^k_{l_A,l_B}\ket{j_A,j_A-l_A}\otimes\ket{j_B,j_B-l_B} = \\ &\sum_{\substack{k_A,k_B \\ k_A+k_B=k \\ l_A \geq k_A, l_B \geq k_B}} 
+\binom{l-k}{l_A-k_A}A^{(l_A-k_A)}B^{(l_B-n_B)} C^k_{k_A,k_B}\ket{j_A,j_A-k_A}\otimes\ket{j_B,j_B-k_B}\nonumber
+\end{align}
+
+Note that the conditions in the sum $l_A \geq k_A$ and $l_B \geq k_B$ are there to ensure that the lowering operators always have non-negative superscripts. 
+
+\begin{center}
+    \renewcommand{\arraystretch}{2.5}
+    \begin{tabular}{|l|c|c|c|}
+    \hline
+    \begin{tabular}{@{}c@{}}\textbf{Input} ($k=2$) $\rightarrow$ \\ \textbf{Target} ($l=4$) $\downarrow$\end{tabular} & 
+    \shortstack{$|j_A, j_A-2\rangle$ \\ $\otimes$ \\ $|j_B, j_B\rangle$} & 
+    \shortstack{$|j_A, j_A-1\rangle$ \\ $\otimes$ \\ $|j_B, j_B-1\rangle$} & 
+    \shortstack{$|j_A, j_A\rangle$ \\ $\otimes$ \\ $|j_B, j_B-2\rangle$} \\ \hline
+    
+	$|j_A, j_A-4\rangle \otimes |j_B, j_B\rangle$ & 
+    $1(A_-)^2(B_-)^0$ & \color{red}$(A_-)^3(B_-)^{-1}$ & \color{red}$(A_-)^4(B_-)^{-2}$ \\ \hline
+    
+    $|j_A, j_A-3\rangle \otimes |j_B, j_B-1\rangle$ & 
+    $2(A_-)^1(B_-)^1$ & $1(A_-)^2(B_-)^0$ & \color{red}$(A_-)^3(B_-)^{-1}$ \\ \hline
+    
+    $|j_A, j_A-2\rangle \otimes |j_B, j_B-2\rangle$ & 
+    $1(A_-)^0(B_-)^2$ & $2(A_-)^1(B_-)^1$ & $1(A_-)^2(B_-)^0$ \\ \hline
+    
+    $|j_A, j_A-1\rangle \otimes |j_B, j_B-3\rangle$ & 
+    \color{red}$(A_-)^{-1}(B_-)^3$ & $1(A_-)^0(B_-)^2$ & $2(A_-)^1(B_-)^1$ \\ \hline
+    
+    $|j_A, j_A\rangle \otimes |j_B, j_B-4\rangle$ & 
+    \color{red}$(A_-)^{-2}(B_-)^4$ & \color{red}$(A_-)^{-1}(B_-)^3$ & $1(A_-)^0(B_-)^2$ \\ \hline
+    \end{tabular}
+    
+    \captionof{table}{Array of actions for net \textbf{M}-lowering of $l-k=2$. Row labels (target) represent product eigenvectors with a total \textbf{M}-lowering of $l = 4$, while column labels (input) represent total \textbf{M}-lowering of $k = 2$. The actions in red are the prohibited ones.}
+    \label{l2_to_k4_matrix}
+\end{center}
+
+There is a more intuitive way to understand this formula: defining $m_{A,higher} = j_A-k_A$ (same for $B$) and $m_{A,lower} = j_A-l_A$ (same for $B$) implies that $l_A-k_A = m_{A,higher}-m_{B,lower}$, which we'll now refer to as the $m_{A,lowering} = m_{A,higher} - m_{A,lower}$ (same for $B$). Thus, the total $m_{lowering}$ is just $l-k = m_{lowering}= m_{A,lowering} + m_{B,lowering}$. The net "action" of a particular combination of $m_{A,lowering}$ and $m_{B,lowering}$, therefore, is just:
+\begin{equation}
+action = \binom{m_{lowering}}{m_{A,lowering}}A^{(m_{A,lowering})}B^{(m_{B,lowering})}
+\end{equation}
+
+Refer to Table \ref{l2_to_k4_matrix} for a worked out example for $l-k = m_{lowering} = 2$. In Table 2, the summation is done \textit{row-wise}, where the red terms with negative exponents of the lowering operators are ignored since those actions are prohibited - it just means that the target vector cannot be reached by the input vector through the lowering operator.
+
+Now that the algorithm for the general non-maximal \textbf{J} and \textbf{M} has been fully elaborated, we'll now draw a workable sketch for how the CG coefficients of $j_A=2$ and $j_B=\frac12$ could be obtained based on the algorithm described in Theorem \ref{J-lowering-algorithm}, as I think it's the simplest non-trivial case of CG coefficient calculation.
+
+\begin{center}
+\label{2x1/2-eigenvectors}
+\captionof{table}{Coupled eigenvectors of a $j_A=2$ and $j_B=1/2$ composite spin system. Addition indicates coefficient array concatenation (by stacking). Grayed out terms are invalid states.}
+\begin{tikzcd}[
+    column sep={1.6cm, between origins}, 
+    row sep=0.4cm,
+    cells={nodes={font=\small, anchor=center}},
+    /tikz/column 3/.style={column sep=0.5cm},
+    /tikz/column 5/.style={column sep=0.5cm}
+]
+% Header row: first cell has M above J
+\mathbf{M} \downarrow \mathbf{J} \rightarrow & 5/2 & & 3/2 & & \textcolor{gray}{(1/2)} \\[-0.4cm] \hline
+5/2   & \ket{5/2, 5/2} \arrow[d, "J^-"] & & 0 & & {\textcolor{gray}{0}} \\
+3/2   & \ket{5/2, 3/2} \arrow[d, "J^-"] \arrow[rr, "null \, space"] 
+      & & \ket{3/2, 3/2} \arrow[d, "J^-"] 
+      & & {\textcolor{gray}{0}} \\
+1/2   & \ket{5/2, 1/2} \arrow[d, "J^-"] 
+      & + 
+      & {\ket{3/2, 1/2} \arrow[d, "J^-"] 
+         \arrow[rr, dotted, gray, "null \, space"]} 
+      & & {\textcolor{gray}{\ket{1/2, 1/2}}} \arrow[d, dotted, gray, "J^-"] \\
+-1/2  & \ket{5/2, -1/2} \arrow[d, "J^-"] 
+      &  & \ket{3/2, -1/2} \arrow[d, "J^-"] 
+      &  & {\textcolor{gray}{\ket{1/2, -1/2}}} \\
+-3/2  & \ket{5/2, -3/2} \arrow[d, "J^-"] 
+      &  & \ket{3/2, -3/2} 
+      & & {\textcolor{gray}{0}} \\
+-5/2  & \ket{5/2, -5/2} 
+      & & 0 
+      & & {\textcolor{gray}{0}}
+\end{tikzcd}
+\end{center}
+
+As one could see, the algorithm works by basically obtaining the coefficients of the highest weight eigenvectors $\ket{5/2,5/2}$ and $\ket{3/2,3/2}$ by obtaining the coefficients for $\ket{5/2,3/2}$. Now, if we follow the algorithm, one could conceivably go on to $\ket{1/2,1/2}$, the highest weight eigenvector of $\mathbf{J}=1/2$, by obtaining the coefficients of $\ket{5/2,1/2}$ and $\ket{3/2,1/2}$, eigenvectors with the same \textbf{M} value from previous \textbf{J}'s. However, if you remember from Corollary \ref{joint_Casimir_spectrum}, \textbf{J} can only go to as low as $|j_A-j_B|=5/2-1/2=3/2$, so this is an invalid step. \textit{But what if we proceed anyway?} 
+
+First, we obtain the coefficients $C^0_{1,0}=C_-(2,2)=2$ and $C^0_{0,1}=C_-(1/2,1/2)=1$ for the coupled eigenvector $\ket{5/2,3/2}$. Then to obtain the coefficients for $\ket{3/2,3/2}$, we solve for the null space equation:
+\begin{align*}
+\begin{bmatrix}
+2 & 1
+\end{bmatrix}
+\begin{bmatrix}
+C^1_{1,0} \\ C^1_{0,1}
+\end{bmatrix}
+= [0]
+\Rightarrow
+\begin{bmatrix}
+C^1_{1,0} \\ C^1_{0,1}
+\end{bmatrix}
+=
+\begin{bmatrix}
+-n \\ 2n
+\end{bmatrix}
+\end{align*}
+To solve for $n$, the arbitrary scaling factor, we solve for the normalization equation $|C^1_{1,0}|^2 + |C^1_{0,1}|^2 = |C^1_1|^2$, and we know $|C^1_1|^2 = 1$, so $(-n)^2 + (2n)^2 = 1 \rightarrow n = 1/\sqrt{5}$. We choose $n$ to be positive (the square root of $n^2$ could either be $n$ or $-n$) because that is what will make $C^1_{0,1}$, the coefficient corresponding to the highest-$m_A$ value state, positive. Thus, $C^1_{1,0} = -\sqrt{1/5}$ and $C^1_{0,1} = \sqrt{4/5}$. 
+To solve for the coefficients of $\ket{1/2,1/2}$, we'll first solve for the coefficients of $\ket{3/2,1/2}$ by applying the lowering operator once to $\ket{3/2,3/2}$: 
+\begin{align*}
+C_-(\frac32,\frac32)\ket{\frac32,\frac12} &= -\sqrt{\frac15}C_-(2,1)\ket{2,0}_A \otimes \ket{\frac12,\frac12}_B \\
+&+ \bigg(-\sqrt{\frac15}C_-(\frac12,\frac12) + \sqrt{\frac45}C_-(2,2)\bigg)\ket{2,1}_A \otimes \ket{\frac12,-\frac12}_B \\ 
+&+ \sqrt{\frac45}C_-(\frac12,-\frac12)\ket{2,2}_A \otimes \ket{\frac12,-\frac32}_B \\
+\sqrt{3}\ket{\frac32,\frac12} &= -\sqrt{\frac65}\ket{2,0}_A \otimes \ket{\frac12,\frac12}_B + \sqrt{\frac95}\ket{2,1}_A \otimes \ket{\frac12,-\frac12}_B
+\end{align*}
+
+Thus we obtain $C^1_{2,0} = -\sqrt{\frac65}$, $C^1_{1,1} = \sqrt{\frac95}$ and $C^1_{0,2} = 0$. Next, we get the coefficients of $\ket{5/2,1/2}$ by applying the lowering operator twice to $\ket{5/2,5/2}$:
+\begin{align*}
+C_-(\frac52,\frac52)C_-(\frac52,\frac32)\ket{\frac52,\frac12} &= C_-(2,2)C_-(2,1)\ket{2,0}_A \otimes \ket{\frac12,\frac12}_B \\
+&+ \binom{2}{0}C_-(2,2)C_(\frac12,\frac12)\ket{2,1}_A \otimes \ket{\frac12,-\frac12}_B \\ 
+&+ C_-(\frac12,\frac12)C_-(\frac12,-\frac12)\ket{2,2}_A \otimes \ket{\frac12,-\frac32}_B \\
+2\sqrt{10}\ket{\frac52,\frac12} &= 2\sqrt{6}\ket{2,0}_A \otimes \ket{\frac12,\frac12}_B + 4\ket{2,1}_A \otimes \ket{\frac12,-\frac12}_B
+\end{align*}
+Thus we obtain $C^0_{2,0} = 2\sqrt{6}$, $C^1_{1,1} = 4$ and $C^1_{0,2} = 0$. Note that the term $C_-(1/2,-1/2) = 0$ and this is why $C^1_{0,2}$ and $C^0_{0,2}$ are zero, and they must be, because $\ket{1/2,-3/2}_B$ violates consistency! 
+
+Solving the null space equation:
+\begin{align*}
+\begin{bmatrix}
+2\sqrt{6} & 4 & 0 \\ 
+-\sqrt{\frac65} & \sqrt{\frac95} & 0 \\
+\end{bmatrix}
+\begin{bmatrix}
+C^2_{2,0} \\ C^2_{1,1} \\ C^2_{0,2}
+\end{bmatrix}
+=
+\begin{bmatrix}
+0 \\ 0
+\end{bmatrix}
+\Rightarrow
+\begin{bmatrix}
+C^2_{2,0} \\ C^2_{1,1} \\ C^2_{0,2}
+\end{bmatrix}
+=
+\begin{bmatrix}
+0 \\ 0 \\ n
+\end{bmatrix}
+\end{align*}
+
+From normalization, since $C^2_2 = 1$, this means that $n=1$. However, notice that the only non-zero coefficient $C^2_{0,2}=1$ corresponds to the product eigenvector with a $\ket{1/2,-3/2}_B$ term, the term that violates consistency! This shows that applying the \textbf{J}-lowering algorithm beyond the $|j_A-j_B|$ limit leads us to assigning non-zero CG coefficients to prohibited product eigenvectors, which is a contradiction. So this is why the algorithm should terminate at $|j_A-j_B|$, where $k$ is at most $|2\min(j_A,j_B)|$. 
+
+
+
+
+
+
+\end{document}
+
+

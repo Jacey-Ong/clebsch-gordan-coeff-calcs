@@ -14,8 +14,8 @@ def generate_j_values(max_j):
     return values
 
 # e.g. if j1_max = 1/2, then put Rational(1,2)
-j1_values = generate_j_values(Rational(1,1))
-j2_values = generate_j_values(Rational(1,1))
+j1_values = generate_j_values(Rational(1,2))
+j2_values = generate_j_values(Rational(2,1))
 
 # Replace this with your class call
 def my_cg(j1, m1, j2, m2, J, M):

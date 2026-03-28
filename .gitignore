@@ -1,4 +1,9 @@
 __pycache__/
 cg_env/
 *.ipynb
-clebrpp.pdf
+*.pdf
+!CGCoeffArticle.pdf
+*.aux
+*.log
+*.synctex.gz
+*.out

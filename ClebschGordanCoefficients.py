@@ -14,7 +14,8 @@ class ClebschGordanCoefficients:
         self.J = J
         self.M = M
         self.will_print = will_print
-        # self.OutputCGValues()
+        if self.will_print:
+            self.OutputCGValues()
             
     def InvalidQuantumNumbers(self):
         qm_nums_list = [self.j_A, self.m_A, self.j_B, self.m_B, self.J, self.M]
@@ -145,7 +146,7 @@ class ClebschGordanCoefficients:
 
             # Initialize a list of known coupled & product eigenvectors in the diagonal of the (m,j) CG array for tracking
             diag_couple_eigenvectors = [coupled_eigenvector]
-            eigenvector = (A_eigenvector, B_eigenvector) # tuple of dictionaries represents the tensor product pairing of A and B eigenvectors
+            eigenvector = (A_eigenvector, B_eigenvector) # a 2-tuple of dictionaries represents the tensor product pairing of A and B eigenvectors
             diag_prod_eigenvectors = [[eigenvector]] # 1st (index 0) element is a list with one tuple, 2nd (index 1) is a list with two tuples & so on
 
             for k in range(1, int(j_lowering_count+1), 1):
@@ -279,89 +280,3 @@ class ClebschGordanCoefficients:
                 print(f"{end - start} seconds")
                 
             return CGValue
-        
-
- 
-
-            
-
-
-
-
-
-            
-
-
-
-                
-
-                
-
-
-
-
-
-
-                
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-            
-
-
-
-
-
-
-            
-
-            
-        
-
-                
-
-
-            
-
-
-
-
-    
-                
-
-
-
-        
-        
-
-    
-    
-
-
-            
-
-
-
-
-        
-
-
-
-
-
-        
-
