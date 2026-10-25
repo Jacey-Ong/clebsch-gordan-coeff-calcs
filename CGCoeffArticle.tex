@@ -20,8 +20,8 @@
 \numberwithin{theorem}{subsection}
 \newtheorem{definition}{Definition}
 
-\title{Combinatorial calculation of Clebsch-Gordan coefficients by elementary means: a pedagogical guide}
-\author{Jacey Ong \\ {\small \textit{Khia Asylum Institute, University of Cuntenserven}}}
+\title{Combinatorial calculation of Clebsch-Gordan coefficients by elementary means}
+\author{Jacey Ong}
 \date{March 2026}
 
 \begin{document}
@@ -173,8 +173,26 @@ Take any arbitrary vectors $|\alpha\rangle \in \mathcal{H}_{A}$ and $|\beta\rang
 
 There's also another important theorem regarding the tensor products of observables:
 \begin{theorem}\label{tensor_self-adjoint}
-If $A: \mathcal{H}_{A} \rightarrow \mathcal{H}_{A}$ and $B: \mathcal{H}_{B} \rightarrow \mathcal{H}_{B}$ are both self-adjoint, then their tensor product, $A \otimes B$, is also self-adjoint.
+If $A: \mathcal{H}_{A} \rightarrow \mathcal{H}_{A}$ and $B: \mathcal{H}_{B} \rightarrow \mathcal{H}_{B}$ are both self-adjoint, $\dim(\mathcal{H}_A),\ \dim(\mathcal{H}_B) < \infty$, then their tensor product, $A \otimes B$, is also self-adjoint.
 \end{theorem}
+\begin{proof}
+Given operators $A$ and $B$, the adjoint of their tensor product $A \otimes B$ is defined as follows (with $|\alpha\rangle, |\psi\rangle \in \mathcal{H}_A$ and $|\beta\rangle, |\phi\rangle \in \mathcal{H}_B$):
+\begin{equation}\label{tensor_prod_adjoint}
+\langle \alpha \otimes \beta | (A \otimes B)(\psi \otimes \phi) \rangle = 
+\langle (A \otimes B)^* (\alpha \otimes \beta) | \psi \otimes \phi \rangle
+\end{equation}
+We can manipulate the LHS of Eq. \ref{tensor_prod_adjoint} further by using the property of inner products in tensor product spaces from Eq. \ref{tensor_inner_prod}. Note that $A^* = A$ and $B^* = B$ by assumption of self-adjointness:
+\begin{align*}
+&\langle \alpha \otimes \beta | A(\psi) \otimes B(\phi) \rangle \\
+&= \langle \alpha| A\psi\rangle \langle \beta| B\phi \rangle \\
+&= \langle A^*\alpha|\psi\rangle \langle B^*\beta|\phi \rangle \\
+&= \langle A\alpha|\psi\rangle \langle B\beta|\phi \rangle \\
+&= \langle (A \otimes B)(\alpha \otimes \beta) | \psi \otimes \phi \rangle
+\end{align*}
+This implies that $(A \otimes B)^* = A \otimes B$. Thus, $(A \otimes B)^*$ is self-adjoint.
+
+%As for the domain issues, note that the derivation above also implies that $(A \otimes B)^* = A^* \otimes B^*$. Since $\mathcal{D}_{A^*} = \mathcal{D}_A$ and $\mathcal{D}_{B^*} = \mathcal{D}_B$ by self-adjointness, it means that $A^* \otimes B^*$ also has the same domain $\mathcal{D}_A \otimes \mathcal{D}_B$, and so does $(A \otimes B)^*$.
+\end{proof}
 This means that the tensor product of observables is also an observable - I mean \textit{it better be}, right? Otherwise quantum mechanics is in shambles and would be ill-equipped for two (or more) body systems. \\
 
 Now, for simplicity, suppose we only consider observables $A$ and $B$ that only admit a pure-point spectrum (which \textit{is} the case anyway for spin operators where $\dim(\mathcal{H})$ is finite) - so their individual spectrum merely consists of eigenvalues satisfying the following equations (assuming no degeneracy):
@@ -214,7 +232,7 @@ Both Theorems \ref{tensor_spectrum} and \ref{add_spectrum} will have crucial imp
 
 \section{Calculation of Clebsch-Gordan Coefficients}
 \subsection{Total spin operators and the spin eigenvectors in coupled and product basis}
-After knowing how spin works for a single quantum system, and also how individual quantum systems can be joined together via entanglement, it's then natural to ask, about how angular momentum "adds up" in quantum mechanics. In classical physics, it's a common scenario where the angular momentum of one subsystem is tied to another, either via a physical link (e.g., a common axle) or via forces (e.g., gravity, like the Earth and Moon).\\
+After knowing how spin works for a single quantum system, and how quantum systems are joined together via entanglement, it's then natural to ask about how angular momentum "adds up" in quantum mechanics. In classical physics, the angular momentum of one subsystem can be tied to another, either via a physical link (e.g., a common axle) or forces (e.g., gravity).\\
 
 Recall from the definitions in Eq.(\ref{lifted_operators_1}) and (\ref{lifted_operators_2}) that the action of operators on the individual vector spaces can be lifted to the tensor product space, thus the same holds for spin operators in $\mathbb{R}^3$. So, do the lifted spin operators like $A_{x}\otimes \mathbb{1}$ (where $\mathbb{1} := \operatorname{id}_{H}$ for brevity) still follow the commutation relations like in Eq.(\ref{spin_lie_algebra})? Well, yes!
 \begin{theorem}\label{lifted_spin_algebra}
@@ -285,7 +303,7 @@ V^{(j_A)}\otimes V^{(j_B)} = V^{(j_A + j_B)}\oplus V^{(j_A + j_B - 1)}\oplus V^{
 \end{equation*}
 \end{theorem}
 \begin{proof}
-If you have solid foundations in group and representation theory, you could look into Section 9.4.1. of Peter Woit's \textit{Quantum Physics, Groups and Representations}\footnote{\url{https://www.math.columbia.edu/~woit/QM/fall-course.pdf}} goes into more detail about the properties of the $\mathfrak{su}(2)$ Lie algebra, although note that his notation is different, where instead of spin-$j$ he uses $n := 2j$ (mathematicians don't like half-integers for some reason). What I can present instead is a sanity check that the vector space dimensions on LHS and RHS of Theorem \ref{Clebsch-Gordan-decomposition} match. First, recall that $\dim(\mathcal{H}_{A}\otimes\mathcal{H}_{B}) = \dim(\mathcal{H}_{A})\dim(\mathcal{H}_{B})$ and $\dim(\mathcal{H}_{A}\oplus \mathcal{H}_{B}) = \dim(\mathcal{H}_{A})+ \dim(\mathcal{H}_{B})$. From this, it's apparent that LHS evaluates as follows: 
+If you have solid foundations in group and representation theory, you could look into Section 9.4.1. of Peter Woit's \textit{Quantum Physics, Groups and Representations}\footnote{\url{https://www.math.columbia.edu/~woit/QM/fall-course.pdf}}, which goes into more detail about the properties of the $\mathfrak{su}(2)$ Lie algebra, although note that his notation is different, where instead of spin-$j$ he uses $n := 2j$ (mathematicians don't like half-integers for some reason). What I can present instead is a sanity check that the vector space dimensions on LHS and RHS of Theorem \ref{Clebsch-Gordan-decomposition} match. First, recall that $\dim(\mathcal{H}_{A}\otimes\mathcal{H}_{B}) = \dim(\mathcal{H}_{A})\dim(\mathcal{H}_{B})$ and $\dim(\mathcal{H}_{A}\oplus \mathcal{H}_{B}) = \dim(\mathcal{H}_{A})+ \dim(\mathcal{H}_{B})$. From this, it's apparent that LHS evaluates as follows: 
 \[ \dim(V^{(j_A)}\otimes V^{(j_B)}) = \dim(V^{(j_A)}) \dim(V^{(j_B)}) = (2j_A + 1)(2j_B + 1)\]
 Evaluating the RHS, w.l.o.g., we assume that $j_A > j_B$, so we can drop the absolute value sign, and express $j_A - j_B$ as $j_A + j_B - 2j_B$ instead:
 \begin{align*}\small
@@ -305,28 +323,28 @@ Given Theorem \ref{Clebsch-Gordan-decomposition}, it follows that the spectrum o
 Theorem \ref{Clebsch-Gordan-decomposition} seems very abstract at first, but it has a real physical consequence and also delineates where quantum physics departs from our classical intuitions. In classical mechanics, the angular momentum of the system is just a simple sum of the angular momentum of its subsystems, and so classically you would expect that adding a spin-$j_A$ and spin-$j_B$ system would only yield a spin-($j_A + j_B$) system. But, as the CG decomposition theorem showed earlier, you \textit{don't just} get a spin-($j_A+j_B$), but also along with it \textit{a family of other lower total spin systems} from spin-($j_A+j_B-1)$ down to spin-($|j_A-j_B|$). \\
 
 Another fascinating physical manifestation of Theorem \ref{Clebsch-Gordan-decomposition} is in BCS (\textit{Bardeen-Cooper-Schrieffer}) superconductivity. Electrons have a spin of $1/2$, and according to the spin statistics theorem, particles that possess a half-integer spin (\textit{fermions}) follow the Pauli exclusion principle, while those with integer spin (\textit{bosons}) don't, and so arbitrarily many bosons can occupy the ground state. In superconductors, below a critical temperature, electrons can actually pair up due to lattice phonon exchange and create \textit{Cooper pairs}. This creates the following composite system:
-\begin{align}
+\begin{align*}
 V^{(1/2)} \otimes V^{(1/2)} &= V^{(1)} \oplus V^{(0)}\\
 \dim(V): [2(1/2)+1]\times[2(1/2)+1] &= [2(1)+1] + [2(0) + 1] \\
 2 \times 2 = 3 + 1 \nonumber
-\end{align}
-Notice that it decomposes into a spin-1 (a \textit{triplet} state because $\dim(V^{(1)})=3$) and a spin-0 system (a \textit{singlet} state because $\dim(V^{(0)})=1$), both of which are integer spins, and thus is not subject to the Pauli exclusion principle! This means that arbitrarily many Cooper pairs can condense in the same quantum state and energy level, which makes them impervious to scattering, since the energy cost to break the condensate is greater than the scattering energy below the critical temperature. \\
+\end{align*}
+Notice that it decomposes into a spin-1 (a \textit{triplet} state because $\dim(V^{(1)})=3$) and a spin-0 system (a \textit{singlet} state because $\dim(V^{(0)})=1$), both of which are integer spins, and thus is not subject to the Pauli exclusion principle! This means that arbitrarily many Cooper pairs can condense in the same quantum state and energy level, which makes them impervious to scattering below the critical temperature, explaining the absence of electrical resistance in superconductivity.\\
 
 We can then proceed with finding the eigenbasis of the joint spin operators. As it turns out, there are two ways to do this, and you get two different sets of basis eigenvectors. The first set of ON-eigenbasis the "\textit{coupled} basis", which refers to the composite system as a whole, denoted by $|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle$, and they are the eigenvector solutions of the following eigenvalue equations:
-\begin{align}
+\begin{align*}
 J^2|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle &= \mathrm{\mathbf{J}}(\mathrm{\mathbf{J}}+1)|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle \\
 J_z|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle &= \mathrm{\mathbf{M}}|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle\\
 (A^2\otimes\mathbb{1})|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle &= j_A(j_A + 1)|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle\\
 (\mathbb{1}\otimes B^2)|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle &= j_B(j_B + 1)|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle
-\end{align} 
+\end{align*} 
 
 The second set of ON-eigenbasis is the "\textit{product} basis", and it is denoted by $|j_A,m_A\rangle_{\mathcal{H}_A} \otimes |j_B,m_B\rangle_{\mathcal{H}_B} := |j_A,m_A,j_B,m_B\rangle$, and are the eigenvectors for the following eigenvalue equations:
-\begin{align}
+\begin{align*}
 (A^2\otimes\mathbb{1})|j_A,m_A,j_B,m_B\rangle &= j_A(j_A + 1)|j_A,m_A,j_B,m_B\rangle\\
 (\mathbb{1}\otimes B^2)|j_A,m_A,j_B,m_B\rangle &= j_B(j_B + 1)|j_A,m_A,j_B,m_B\rangle\\
 (A_z\otimes\mathbb{1})|j_A,m_A,j_B,m_B\rangle &= m_A|j_A,m_A,j_B,m_B\rangle\\
 (\mathbb{1}\otimes B_z)|j_A,m_A,j_B,m_B\rangle &= m_B|j_A,m_A,j_B,m_B\rangle
-\end{align}
+\end{align*}
 
 Notice that $|\mathrm{\mathbf{J},\mathrm{\mathbf{M}}}\rangle$ and $|j_A,m_A,j_B,m_B\rangle$ are eigenvectors for both operators $A^2\otimes\mathbb{1}$ and $\mathbb{1}\otimes B^2$. This means that one basis can be expressed or expanded in terms of another basis:
 \begin{equation}\label{CG-Coeff-define}
@@ -387,7 +405,14 @@ C_{-}(j_A,m_A+1)\langle j_A,m_A+1,j_B,m_B\, |\,\mathrm{\mathbf{J}},\mathrm{\math
 &+ C_{-}(j_B,m_B+1)\langle j_A,m_A,j_B,m_B+1\, |\,{\mathrm{\mathbf{J}},\mathrm{\mathbf{M}}}\rangle
 \end{align}
 
-This procedure, however, seems to require us to know all the CG coefficients for the previous eigenvectors with higher $\mathrm{\mathbf{M}}$-eigenvalues, $\mathrm{\mathbf{M}} = \mathrm{\mathbf{J}},\mathrm{\mathbf{J}}-1,\mathrm{\mathbf{J}}-2,...,\mathrm{\mathbf{J}}-(n-1)$ before we can obtain the CG coefficient for $\ket{\mathrm{\mathbf{J}},\mathrm{\mathbf{J}}-n}$. Given an application of Racah's recursion relations, is there a way to make the CG coefficient calculation more direct, a closed-form expression? Actually, there is for the maximal-$\mathrm{\mathbf{J}}$ case, and in order to find it, there's an interesting pattern that emerges if we keep on applying the $J_-$ operator to Eq.(\ref{max_j_and_m}) - \textbf{Pascal's triangle}. We'll shorthand the operators as follows for brevity: $A_-\otimes \mathbb{1} := A_-$ and $\mathbb{1}\otimes B_- := B_-$. I'll also introduce a following notation for the unknown expansion coefficients. For a given $\mathrm{\mathbf{M}}$-lowering count of $n$ of $|\mathrm{\mathbf{J}},\mathrm{\mathbf{M}}\rangle$ where $\mathrm{\mathbf{M}} = J_{\max}-n = j_A+j_B-n$ and a $\mathrm{\mathbf{J}}$-lowering count of $k$ where $\mathrm{\mathbf{J}}= J_{\max}-k = j_A+j_B-k$, the coefficients of the coupled terms is labelled by two indices, $C_{n}^{k}$. For the coefficients of the product terms, there are two lowerings: of the vector $|j_A,m_A\rangle$, where $m_A = j_A-n_A$ and $|j_B,m_B\rangle$, where $m_B=j_A-n_B$, and thus it is denoted by three indices, $C_{n_A,n_B}^k$. Of course, as a consequence of the consistency conditions from Eqs. (\ref{M-consistency-1}) and (\ref{M-consistency-2}), $n=n_A+n_B$.
+This procedure, however, seems to require us to know all the CG coefficients for the previous eigenvectors with higher $\mathrm{\mathbf{M}}$-eigenvalues, $\mathrm{\mathbf{M}} = \mathrm{\mathbf{J}},\mathrm{\mathbf{J}}-1,\mathrm{\mathbf{J}}-2,...,\mathrm{\mathbf{J}}-(n-1)$ before we can obtain the CG coefficient for $\ket{\mathrm{\mathbf{J}},\mathrm{\mathbf{J}}-n}$. Given an application of Racah's recursion relations, is there a way to make the CG coefficient calculation more direct, a closed-form expression? Actually, there is for the maximal-$\mathrm{\mathbf{J}}$ case, and in order to find it, there's an interesting pattern that emerges if we keep on applying the $J_-$ operator to Eq.(\ref{max_j_and_m}) - \textbf{Pascal's triangle}. We'll shorthand the operators as follows for brevity: $A_-\otimes \mathbb{1} := A_-$ and $\mathbb{1}\otimes B_- := B_-$. I'll also introduce a following notation for the unknown expansion coefficients. For a given $\mathrm{\mathbf{M}}$-lowering count of $n$ of $|\mathrm{\mathbf{J}},\mathrm{\mathbf{M}}\rangle$ where $\mathrm{\mathbf{M}} = J_{\max}-n = j_A+j_B-n$ and a $\mathrm{\mathbf{J}}$-lowering count of $k$ where $\mathrm{\mathbf{J}}= J_{\max}-k = j_A+j_B-k$, the coefficients of the coupled terms is labelled by two indices, $C_{n}^{k}$. For the coefficients of the product terms, there are two lowerings: of the vector $|j_A,m_A\rangle$, where $m_A = j_A-n_A$ and $|j_B,m_B\rangle$, where $m_B=j_A-n_B$, and thus it is denoted by three indices, $C_{n_A,n_B}^k$. Of course, as a consequence of the consistency conditions from Eqs. (\ref{M-consistency-1}) and (\ref{M-consistency-2}), $n=n_A+n_B$.\\
+
+From this, the Clebsch-Gordan coefficients can be re-defined more compactly in terms of $C^k_n$ and $C^k_{n_A,n_B}$, which I'd refer to from now on as the \textit{binomial notation}:
+\begin{equation}\label{binomial-notation}
+\langle j_A,j_A-n_A,j_B,j_B-n_B\,|\,J_{\max}-k,J_{\max}-n\rangle :=
+\frac{C^k_{n_A,n_B}}{C^k_n}
+\end{equation}
+
 \begin{center}
     \makebox[\textwidth][c]{
     \begin{tikzpicture}[
@@ -479,12 +504,6 @@ This procedure, however, seems to require us to know all the CG coefficients for
     \captionof{figure}{First 5 levels of Pascal's triangle from $\mathrm{\mathbf{M}}$-lowering via 5 iterative applications of the $J_-$ operator to the $|J_{\max},J_{\max}\rangle$ eigenvector.}
     \label{Pascal-triangle}
 \end{center}
-
-From this, the Clebsch-Gordan coefficients can be re-defined more compactly in terms of $C^k_n$ and $C^k_{n_A,n_B}$, which I'd refer to from now on as the \textit{binomial notation}:
-\begin{equation}\label{binomial-notation}
-\langle j_A,j_A-n_A,j_B,j_B-n_B\,|\,J_{\max}-k,J_{\max}-n\rangle :=
-\frac{C^k_{n_A,n_B}}{C^k_n}
-\end{equation}
 
 Knowing all the background, it's a relatively a straightforward case to obtain a closed form expression of the $C_n^k$'s, given that $C^k_k = 1$, since it reduces to a simple multiplication of the $C_-$ factors:
 \begin{theorem}\label{coupled-eigenvectors-formula}
@@ -740,7 +759,7 @@ C^2_{2,0} \\ C^2_{1,1} \\ C^2_{0,2}
 \end{bmatrix}
 &=
 \begin{bmatrix}
-0 \\ 0 \\ 0
+0 \\ 0
 \end{bmatrix}
 \end{align*}
 	\item Apply the following actions to $i$ highest weight/diagonal eigenvectors with the known product coefficients to get $(i,i+1)$-array of the ff. lowered eigenvectors: 
