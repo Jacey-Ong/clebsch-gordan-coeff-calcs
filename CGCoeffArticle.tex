@@ -8,6 +8,8 @@
 \usepackage{tikz-cd}
 \usepackage{caption}
 \usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
 
 \usepackage[utf8]{inputenc}
 \usepackage{braket} 
@@ -173,7 +175,7 @@ Take any arbitrary vectors $|\alpha\rangle \in \mathcal{H}_{A}$ and $|\beta\rang
 
 There's also another important theorem regarding the tensor products of observables:
 \begin{theorem}\label{tensor_self-adjoint}
-If $A: \mathcal{H}_{A} \rightarrow \mathcal{H}_{A}$ and $B: \mathcal{H}_{B} \rightarrow \mathcal{H}_{B}$ are both self-adjoint, $\dim(\mathcal{H}_A),\ \dim(\mathcal{H}_B) < \infty$, then their tensor product, $A \otimes B$, is also self-adjoint.
+If $A: \mathcal{H}_{A} \rightarrow \mathcal{H}_{A}$ and $B: \mathcal{H}_{B} \rightarrow \mathcal{H}_{B}$ are both self-adjoint where $\dim(\mathcal{H}_A),\ \dim(\mathcal{H}_B) < \infty$, then their tensor product, $A \otimes B$, is also self-adjoint.
 \end{theorem}
 \begin{proof}
 Given operators $A$ and $B$, the adjoint of their tensor product $A \otimes B$ is defined as follows (with $|\alpha\rangle, |\psi\rangle \in \mathcal{H}_A$ and $|\beta\rangle, |\phi\rangle \in \mathcal{H}_B$):
@@ -189,7 +191,7 @@ We can manipulate the LHS of Eq. \ref{tensor_prod_adjoint} further by using the 
 &= \langle A\alpha|\psi\rangle \langle B\beta|\phi \rangle \\
 &= \langle (A \otimes B)(\alpha \otimes \beta) | \psi \otimes \phi \rangle
 \end{align*}
-This implies that $(A \otimes B)^* = A \otimes B$. Thus, $(A \otimes B)^*$ is self-adjoint.
+This implies that $(A \otimes B)^* = A \otimes B$. Thus, $A \otimes B$ is self-adjoint.
 
 %As for the domain issues, note that the derivation above also implies that $(A \otimes B)^* = A^* \otimes B^*$. Since $\mathcal{D}_{A^*} = \mathcal{D}_A$ and $\mathcal{D}_{B^*} = \mathcal{D}_B$ by self-adjointness, it means that $A^* \otimes B^*$ also has the same domain $\mathcal{D}_A \otimes \mathcal{D}_B$, and so does $(A \otimes B)^*$.
 \end{proof}
@@ -728,83 +730,69 @@ Each matrix has a dimension of the form $(d,d+1)$, and so the null space has a d
 \end{tikzpicture}
 \end{table}
 
-With the table presented, the method for \textbf{J}-lowering can now be explained more precisely:
-\begin{theorem}\label{J-lowering-algorithm}
-(Algorithm for \textbf{J}-lowering). To find the CG coefficient, in binomial notation, $C^k_{n_A,n_B}/{C^k_n}$ for $1<k \leq |2\min(j_A,j_B)|$:
-\begin{enumerate}
-	\item Apply the lowering operator once to the 1st known diagonal eigenvector to get its $(1,2)$-array of (un-normalized) coefficients: $(J_-)^1\ket{J_{\max},J_{\max}} = \ket{J_{\max},J_{\max}-1} \Rightarrow [C^0_{1,0} \quad C^0_{0,1}]$.
-	\item Obtain the coefficients of the 2nd diagonal eigenvector $\ket{J_{\max}-1,J_{\max}-1}$ via solving the null space of the same $(1,2)$ array based on the condition $\langle J_{\max},J_{\max}-1\, |\, J_{\max}-1,J_{\max}-1 \rangle = 0$ (recall Eq. \ref{initial-null-space}). 
-	\item Apply the ff. actions to highest weight/diagonal eigenvectors with known product coefficients to get a $(2,3)$-array of coefficients of the ff. lowered eigenvectors: 
-\begin{align*}
-(J_-)^2\ket{J_{\max},J_{\max}} &= \ket{J_{\max},J_{\max}-2}\\
-(J_-)^1\ket{J_{\max}-1,J_{\max}-1} &= \ket{J_{\max}-1,J_{\max}-2}\\
-&\Downarrow\\
-&\makebox[0pt][c]{\(\displaystyle
-  \begin{bmatrix}
-    C^0_{2,0} & C^0_{1,1} & C^0_{0,2} \\
-    C^1_{2,0} & C^1_{1,1} & C^1_{0,2}
-  \end{bmatrix}\)}
-\end{align*}
-	\item Obtain the coefficients of the 3rd diagonal eigenvector $\ket{J_{\max}-2,J_{\max}-2}$ via solving the null space of a $(2,3)$ array derived from the orthogonality of 2 inner products: 
-\begin{align*}
-\langle J_{\max},J_{\max}-2\, |\, J_{\max}-2,J_{\max}-2 \rangle &= 0 \\
-\langle J_{\max}-1,J_{\max}-2\, |\, J_{\max}-2,J_{\max}-2 \rangle &= 0 \\
-&\Downarrow \\
-\begin{bmatrix}
-C^0_{2,0} & C^0_{1,1} & C^0_{0,2} \\
-C^1_{2,0} & C^1_{1,1} & C^1_{0,2}
-\end{bmatrix}
-\begin{bmatrix}
-C^2_{2,0} \\ C^2_{1,1} \\ C^2_{0,2}
-\end{bmatrix}
-&=
-\begin{bmatrix}
-0 \\ 0
-\end{bmatrix}
-\end{align*}
-	\item Apply the following actions to $i$ highest weight/diagonal eigenvectors with the known product coefficients to get $(i,i+1)$-array of the ff. lowered eigenvectors: 
-\begin{align*}
-(J_-)^i\ket{J_{\max},J_{\max}} &= \ket{J_{\max},J_{\max}-i}\\
-(J_-)^{(i-1)}\ket{J_{\max}-1,J_{\max}-1} &= \ket{J_{\max}-1,J_{\max}-i}\\
-&\vdots \\
-(J_-)^{2}\ket{J_{\max}-(i-2),J_{\max}-(i-2)} &= \ket{J_{\max}-(i-2),J_{\max}-i}\\
-(J_-)^{1}\ket{J_{\max}-(i-1),J_{\max}-(i-1)} &= \ket{J_{\max}-(i-1),J_{\max}-i} \\
-&\Downarrow \\
-&\makebox[0pt][c]{\(\displaystyle
-  \begin{bmatrix}
-    C^0_{i,0} & C^0_{i-1,1} & \ldots & C^0_{1,i-1} & C^0_{0,i} \\
-    C^1_{i,0} & C^1_{i-1,1} & \ldots & C^1_{1,i-1} & C^1_{0,i} \\
-    \vdots & \vdots & \ddots & \vdots & \vdots \\
-    C^{i-2}_{i,0} & C^{i-2}_{i-1,1} & \ldots & C^{i-2}_{1,i-1} & C^{i-2}_{0,i} \\
-    C^{i-1}_{i,0} & C^{i-1}_{i-1,1} & \ldots & C^{i-1}_{1,i-1} & C^{i-1}_{0,i}
-  \end{bmatrix}\)}
-\end{align*}
-	\item Obtain the CG coefficients the $(i+1)$-th diagonal eigenvector $\ket{J_{\max}-i,J_{\max}-i}$ via solving the null space of a $(i,i+1)$ array derived from the orthogonality of $i$ inner products: 
-\begin{align*}
-\langle J_{\max},J_{\max}-i\, |\, J_{\max}-i,J_{\max}-i \rangle &= 0 \\
-\langle J_{\max}-1,J_{\max}-i\, |\, J_{\max}-i,J_{\max}-i \rangle &= 0 \\
-&\vdots \\
-\langle J_{\max}-(i-2),J_{\max}-i\, |\, J_{\max}-i,J_{\max}-i \rangle &= 0\\
-\langle J_{\max}-(i-1),J_{\max}-i\, |\, J_{\max}-i,J_{\max}-i \rangle &= 0\\
-&\Downarrow\\
-\begin{bmatrix}
-    C^0_{i,0} & C^0_{i-1,1} & \ldots & C^0_{1,i-1} & C^0_{0,i} \\
-    C^1_{i,0} & C^1_{i-1,1} & \ldots & C^1_{1,i-1} & C^1_{0,i} \\
-    \vdots & \vdots & \ddots & \vdots & \vdots \\
-    C^{i-2}_{i,0} & C^{i-2}_{i-1,1} & \ldots & C^{i-2}_{1,i-1} & C^{i-2}_{0,i} \\
-    C^{i-1}_{i,0} & C^{i-1}_{i-1,1} & \ldots & C^{i-1}_{1,i-1} & C^{i-1}_{0,i}
-\end{bmatrix}
-\begin{bmatrix}
-C^i_{i,0} \\ C^i_{i-1,1} \\ \vdots \\ C^i_{1,i-1} \\ C^i_{0,i}
-\end{bmatrix}
-&= 
-\begin{bmatrix}
-0 \\ 0 \\ \vdots \\ 0 \\ 0
-\end{bmatrix}
-\end{align*}
-	\item Iterate between steps 5 and 6 (in increasing $i$) until $i=k$, when the CG coefficients for the eigenvector $\ket{J_{\max}-k,J_{\max}-k}$ has been determined. If $k=n$, this procedure ends. Otherwise (where $n>k$), apply the lowering operator $(n-k)$ times to get CG coefficients of the relevant $\ket{J_{\max}-k,J_{\max}-n}$ eigenvector.
-\end{enumerate}
-\end{theorem}
+With the table presented, the method for \textbf{J}-lowering can now be explained more precisely in Algorithm \ref{J-lowering_pseudocode}.
+
+\begin{algorithm}
+\caption{$\mathbf{J}$-lowering algorithm for the CG coefficients $C^k_{n_A,n_B}/C^k_n$}\label{J-lowering_pseudocode}
+\footnotesize
+\begin{algorithmic}
+\Require $j_A, j_B$, $J_{max} = j_A + j_B$ with the $\mathbf{J}$-lowering index $k$ with $1<k\leq|2\min(j_A,j_B)|$, and the $\mathbf{M}$-lowering index $n\geq k$ and $n = n_A + n_B$.
+\Ensure CG coefficients of $\ket{J_{\max}-k,\,J_{\max}-n}$.
+\State \textbf{Initialize:} $(i = 1)$ apply the lowering operator once to the 1st known diagonal eigenvector to get its $(1,2)$-array of (un-normalized) coefficients:
+\[
+(J_-)^1\ket{J_{\max},J_{\max}} = \ket{J_{\max},J_{\max}-1} \Rightarrow \begin{bmatrix} C^0_{1,0} & C^0_{0,1}\end{bmatrix}
+\]
+
+\State Obtain the coefficients of the 2nd diagonal eigenvector $\ket{J_{\max}-1,J_{\max}-1}$ by solving the null space of the same $(1,2)$ array, using the condition $\langle J_{\max},J_{\max}-1\,|\,J_{\max}-1,J_{\max}-1\rangle=0$ (recall Eq.~\ref{initial-null-space}).
+
+\For{$i = 2$ \textbf{to} $k$}
+    \State \textbf{Lower the known diagonal eigenvectors} to obtain the $(i,i+1)$-array:
+    \[
+    \begin{aligned}
+    (J_-)^i\ket{J_{\max},J_{\max}} &= \ket{J_{\max},J_{\max}-i}\\
+    (J_-)^{i-1}\ket{J_{\max}-1,J_{\max}-1} &= \ket{J_{\max}-1,J_{\max}-i}\\
+    &\;\;\vdots\\
+    (J_-)^{2}\ket{J_{\max}-(i-2),J_{\max}-(i-2)} &= \ket{J_{\max}-(i-2),J_{\max}-i}\\
+    (J_-)^{1}\ket{J_{\max}-(i-1),J_{\max}-(i-1)} &= \ket{J_{\max}-(i-1),J_{\max}-i}
+    \end{aligned}
+    \]
+    \[\begin{bmatrix}
+        C^0_{i,0} & C^0_{i-1,1} & \ldots & C^0_{1,i-1} & C^0_{0,i} \\
+        C^1_{i,0} & C^1_{i-1,1} & \ldots & C^1_{1,i-1} & C^1_{0,i} \\
+        \vdots & \vdots & \ddots & \vdots & \vdots \\
+        C^{i-2}_{i,0} & C^{i-2}_{i-1,1} & \ldots & C^{i-2}_{1,i-1} & C^{i-2}_{0,i} \\
+        C^{i-1}_{i,0} & C^{i-1}_{i-1,1} & \ldots & C^{i-1}_{1,i-1} & C^{i-1}_{0,i}
+    \end{bmatrix}
+    \]
+    \State \textbf{Solve the null space} to obtain the CG coefficients of the $(i+1)$-th diagonal eigenvector $\ket{J_{\max}-i,J_{\max}-i}$, using the orthogonality of $i$ inner products:
+    \[
+    \langle J_{\max}-j,\,J_{\max}-i\,|\,J_{\max}-i,J_{\max}-i\rangle = 0, \quad j=0,1,\ldots,i-1
+    \]
+    \[\begin{bmatrix}
+        C^0_{i,0} & C^0_{i-1,1} & \ldots & C^0_{1,i-1} & C^0_{0,i} \\
+        C^1_{i,0} & C^1_{i-1,1} & \ldots & C^1_{1,i-1} & C^1_{0,i} \\
+        \vdots & \vdots & \ddots & \vdots & \vdots \\
+        C^{i-2}_{i,0} & C^{i-2}_{i-1,1} & \ldots & C^{i-2}_{1,i-1} & C^{i-2}_{0,i} \\
+        C^{i-1}_{i,0} & C^{i-1}_{i-1,1} & \ldots & C^{i-1}_{1,i-1} & C^{i-1}_{0,i}
+    \end{bmatrix}
+    \begin{bmatrix}
+        C^i_{i,0} \\ C^i_{i-1,1} \\ \vdots \\ C^i_{1,i-1} \\ C^i_{0,i}
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        0 \\ 0 \\ \vdots \\ 0 \\ 0
+    \end{bmatrix}
+    \]
+\EndFor
+
+\If{$k = n$}
+    \State \textbf{return} the CG coefficients of $\ket{J_{\max}-k,J_{\max}-k}$
+\Else \Comment{$n>k$}
+    \State Apply the lowering operator $(n-k)$ times to $\ket{J_{\max}-k,J_{\max}-k}$ to get the CG coefficients of $\ket{J_{\max}-k,J_{\max}-n}$
+    \State \textbf{return} these coefficients
+\EndIf
+\end{algorithmic}
+\end{algorithm}
 
 Unlike for \textbf{M}-lowering in the maximal-\textbf{J} case, \textbf{J}-lowering is far more laborious. Looking at Table \ref{coupled-eigenvectors-generic}, the main idea is to get the $(i+1)$-th diagonal coupled eigenvector, $\ket{J_{\max}-i,J_{\max}-i}$ by obtaining the coefficients from eigenvectors from higher \textbf{J} systems $(J_{\max}-(i-1),J_{\max}-(i-2),...)$ that have the same \textbf{M} value, because once those are determined, the other eigenvectors in the same spin-$(J_{\max}-i)$ family can be quickly obtained via the lowering operators. Previously, however, the closed-form expression in Corollary \ref{CG-max-J-formula} are for the maximal-\textbf{J} case - so what's for the non-maximal-\textbf{J} case then? For non-maximal \textbf{J}'s, because the highest weight couple eigenvectors has more than one product eigenvector term, the Pascal's triangle  argument doesn't work as cleanly as before - it's more like Pascal's triangle whose upper rows are increasingly truncated. Unlike in the maximal \textbf{J} case, not all lowered product eigenvectors are reachable by just any product eigenvectors in the highest weight, where $(k = n_A + n_B)$. 
 
@@ -949,11 +937,6 @@ C^2_{2,0} \\ C^2_{1,1} \\ C^2_{0,2}
 \end{align*}
 
 From normalization, since $C^2_2 = 1$, this means that $n=1$. However, notice that the only non-zero coefficient $C^2_{0,2}=1$ corresponds to the product eigenvector with a $\ket{1/2,-3/2}_B$ term, the term that violates consistency! This shows that applying the \textbf{J}-lowering algorithm beyond the $|j_A-j_B|$ limit leads us to assigning non-zero CG coefficients to prohibited product eigenvectors, which is a contradiction. So this is why the algorithm should terminate at $|j_A-j_B|$, where $k$ is at most $|2\min(j_A,j_B)|$. 
-
-
-
-
-
 
 \end{document}
 
